@@ -9,6 +9,7 @@ namespace BunkerEscape.Gameplay
     {
         [SerializeField] private FirstPersonController playerController;
         [SerializeField] private PlayerInteractor playerInteractor;
+        [SerializeField] private FirstPersonHeldItem heldItem;
         [SerializeField] private GameplayHUDController hud;
         [SerializeField] private Light[] flickeringFluorescents;
         [SerializeField] private AudioClip waterGroanClip;
@@ -28,10 +29,12 @@ namespace BunkerEscape.Gameplay
             AudioClip groan = null,
             AudioClip hum = null,
             AudioClip slam = null,
-            AudioClip steps = null)
+            AudioClip steps = null,
+            FirstPersonHeldItem held = null)
         {
             playerController = ctrl;
             playerInteractor = interactor;
+            heldItem = held;
             hud = hudCtrl;
             flickeringFluorescents = lights;
             waterGroanClip = groan;
@@ -44,6 +47,7 @@ namespace BunkerEscape.Gameplay
         {
             var flow = GameFlowManager.EnsureExists();
             hud?.BindFlowManager();
+            heldItem?.BindFlowManager();
             flow.Audio.RegisterClip("water_groan", waterGroanClip);
             flow.Audio.RegisterClip("fluorescent_hum", fluorescentHumClip);
             flow.Audio.RegisterClip("slam", slamClip);

@@ -89,12 +89,33 @@ namespace BunkerEscape.Gameplay
                 return;
             }
 
+            HandleQuickItemSwitch(kb);
+
             UpdateRaycast();
 
             if (kb.eKey.wasPressedThisFrame && _currentTarget != null && _currentTarget.CanInteract(this))
             {
                 HasInteractedOnce = true;
                 _currentTarget.Interact(this);
+            }
+        }
+
+        private void HandleQuickItemSwitch(Keyboard kb)
+        {
+            if (inventory == null) return;
+            if (kb.digit1Key.wasPressedThisFrame) inventory.SelectSlotIndex(0);
+            else if (kb.digit2Key.wasPressedThisFrame) inventory.SelectSlotIndex(1);
+            else if (kb.digit3Key.wasPressedThisFrame) inventory.SelectSlotIndex(2);
+            else if (kb.digit4Key.wasPressedThisFrame) inventory.SelectSlotIndex(3);
+            else if (kb.digit5Key.wasPressedThisFrame) inventory.SelectSlotIndex(4);
+            else if (kb.digit6Key.wasPressedThisFrame) inventory.SelectSlotIndex(5);
+
+            var mouse = Mouse.current;
+            if (mouse != null)
+            {
+                float scrollY = mouse.scroll.ReadValue().y;
+                if (scrollY > 0.5f) inventory.CycleSelectedItem(-1);
+                else if (scrollY < -0.5f) inventory.CycleSelectedItem(1);
             }
         }
 

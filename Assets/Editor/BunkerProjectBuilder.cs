@@ -21,6 +21,7 @@ namespace BunkerEscape.Editor
         [MenuItem("BunkerEscape/Build All Scenes & Assets")]
         public static void BuildAll()
         {
+            PlayerSettings.productName = "What's Left For One";
             BunkerAssetFactory.EnsureDirectories();
             BunkerAssetFactory.ImportTmpEssentialsIfMissing();
 
@@ -67,21 +68,28 @@ namespace BunkerEscape.Editor
 
             var wallLeft = GameObject.CreatePrimitive(PrimitiveType.Cube);
             wallLeft.transform.SetParent(envRoot, false);
-            wallLeft.transform.position = new Vector3(-2.1f, 1.75f, 0f);
+            wallLeft.transform.position = new Vector3(-1.96f, 1.75f, 0f);
             wallLeft.transform.localScale = new Vector3(2.8f, 3.5f, 0.6f);
             wallLeft.GetComponent<Renderer>().sharedMaterial = mats["ConcreteWet"];
 
             var wallRight = GameObject.CreatePrimitive(PrimitiveType.Cube);
             wallRight.transform.SetParent(envRoot, false);
-            wallRight.transform.position = new Vector3(2.1f, 1.75f, 0f);
+            wallRight.transform.position = new Vector3(1.96f, 1.75f, 0f);
             wallRight.transform.localScale = new Vector3(2.8f, 3.5f, 0.6f);
             wallRight.GetComponent<Renderer>().sharedMaterial = mats["ConcreteWet"];
 
             var header = GameObject.CreatePrimitive(PrimitiveType.Cube);
             header.transform.SetParent(envRoot, false);
-            header.transform.position = new Vector3(0f, 3.05f, 0f);
+            header.transform.position = new Vector3(0f, 3.06f, 0f);
             header.transform.localScale = new Vector3(2.8f, 1.15f, 0.6f);
             header.GetComponent<Renderer>().sharedMaterial = mats["ConcreteHazard"];
+
+            var doorBacking = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            doorBacking.name = "ExteriorDoorBacking";
+            doorBacking.transform.SetParent(envRoot, false);
+            doorBacking.transform.position = new Vector3(0f, 1.35f, 0.12f);
+            doorBacking.transform.localScale = new Vector3(1.36f, 2.75f, 0.15f);
+            doorBacking.GetComponent<Renderer>().sharedMaterial = mats["SteelDark"];
 
             var mdFrame = BunkerAssetFactory.SpawnSubMesh("Assets/Models/COL_BlastDoor_Entry.fbx", "BlastDoor_Frame", envRoot, new Vector3(0f, 0f, -0.18f), Vector3.zero, mats["KitFrame"]);
             BunkerAssetFactory.PlaceBottomAt(mdFrame, 0f);
@@ -137,23 +145,23 @@ namespace BunkerEscape.Editor
             var leftScrim = BunkerAssetFactory.CreatePanel(
                 canvas.transform,
                 "TitleScrim",
-                new Color(0.043f, 0.051f, 0.055f, 0.72f),
-                sprites["UI_Flat"],
+                Color.white,
+                sprites["UI_ScrimGradient"],
                 new Vector2(0f, 0f),
-                new Vector2(0.46f, 1f),
+                new Vector2(0.64f, 1f),
                 Vector2.zero,
                 Vector2.zero);
 
             BunkerAssetFactory.CreateTmp(
-                leftScrim, "TitleHeading", "BUNKER:\nWATERTIGHT", 68f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Left,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(85f, -210f), new Vector2(-120f, 200f), TMPro.FontStyles.Bold);
+                leftScrim, "TitleHeading", "WHAT'S LEFT\nFOR ONE", 62f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(340f, -195f), new Vector2(560f, 180f), TMPro.FontStyles.Bold);
             BunkerAssetFactory.CreateTmp(
                 leftScrim, "SubTitle", "STAY DRY  •  FIND A WAY UP", 20f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(85f, -335f), new Vector2(-120f, 40f), TMPro.FontStyles.Bold);
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(340f, -315f), new Vector2(560f, 38f), TMPro.FontStyles.Bold);
 
             var btnPanel = BunkerAssetFactory.CreatePanel(
                 leftScrim, "MenuButtonStack", Color.clear, null,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-10f, -95f), new Vector2(360f, 320f));
+                new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(240f, -95f), new Vector2(360f, 320f));
 
             var playBtn = BunkerAssetFactory.CreateRetroButton(btnPanel, "PlayButton", "PLAY", sprites["UI_Panel"], new Vector2(0f, 105f), new Vector2(340f, 64f), 26f, new Color(0.26f, 0.29f, 0.21f, 1f));
             var settingsBtn = BunkerAssetFactory.CreateRetroButton(btnPanel, "SettingsButton", "SETTINGS", sprites["UI_Panel"], new Vector2(0f, 25f), new Vector2(340f, 58f), 22f);
@@ -164,7 +172,7 @@ namespace BunkerEscape.Editor
             var quitModal = BunkerAssetFactory.CreatePanel(canvas.transform, "QuitConfirmModal", RetroPalette.ScrimDark, sprites["UI_Flat"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             quitModal.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
             var qBox = BunkerAssetFactory.CreatePanel(quitModal, "Box", RetroPalette.PanelDark, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(560f, 280f));
-            BunkerAssetFactory.CreateTmp(qBox, "Prompt", "EXIT BUNKER: WATERTIGHT?", 28f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Center,
+            BunkerAssetFactory.CreateTmp(qBox, "Prompt", "EXIT WHAT'S LEFT FOR ONE?", 28f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 45f), new Vector2(480f, 80f), TMPro.FontStyles.Bold);
             var qYes = BunkerAssetFactory.CreateRetroButton(qBox, "YesButton", "QUIT TO DESKTOP", sprites["UI_Panel"], new Vector2(-120f, -65f), new Vector2(210f, 54f), 18f, new Color(0.32f, 0.14f, 0.14f, 1f));
             var qCancel = BunkerAssetFactory.CreateRetroButton(qBox, "CancelButton", "CANCEL", sprites["UI_Panel"], new Vector2(120f, -65f), new Vector2(190f, 54f), 20f);
@@ -264,9 +272,10 @@ namespace BunkerEscape.Editor
                 Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-16f, -6f), TMPro.FontStyles.Bold);
 
             var subBox = BunkerAssetFactory.CreatePanel(hudRoot, "SubtitleBox", new Color(0.043f, 0.051f, 0.055f, 0.86f), sprites["UI_Panel"],
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 80f), new Vector2(980f, 76f));
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 84f), new Vector2(980f, 88f));
             var subTxt = BunkerAssetFactory.CreateTmp(subBox, "SubtitleText", "", 22f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Center,
                 Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-32f, -12f));
+            subTxt.textWrappingMode = TMPro.TextWrappingModes.Normal;
 
             var badgeBox = BunkerAssetFactory.CreatePanel(hudRoot, "InventoryBadge", RetroPalette.PanelDark, sprites["UI_Panel"],
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-175f, -44f), new Vector2(270f, 44f));
@@ -274,7 +283,7 @@ namespace BunkerEscape.Editor
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, TMPro.FontStyles.Bold);
 
             var hintBox = BunkerAssetFactory.CreatePanel(hudRoot, "ControlsHintBox", new Color(0.043f, 0.051f, 0.055f, 0.78f), sprites["UI_Panel"],
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 162f), new Vector2(600f, 40f));
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 178f), new Vector2(600f, 40f));
             BunkerAssetFactory.CreateTmp(hintBox, "HintText", "WASD MOVE   •   MOUSE LOOK   •   [E] INTERACT   •   [ESC] PAUSE", 17f, RetroPalette.TextSecondary, TMPro.TextAlignmentOptions.Center,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
@@ -305,51 +314,48 @@ namespace BunkerEscape.Editor
             var noteCtrl = noteRoot.gameObject.AddComponent<NoteOverlayController>();
             noteCtrl.Configure(noteTitle, noteRaw, transBox.gameObject, transTxt, noteToggleBtn, noteCloseBtn);
 
-            // 3. Inventory & 2-Item Combine Overlay
+            // 3. Inventory Overlay (seamless selection + click-to-combine)
             var invRoot = BunkerAssetFactory.CreatePanel(canvas.transform, "InventoryOverlay", RetroPalette.ScrimDark, sprites["UI_Flat"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             invRoot.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-            var invBox = BunkerAssetFactory.CreatePanel(invRoot, "InvPanel", RetroPalette.PanelDark, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1180f, 700f));
-            BunkerAssetFactory.CreateTmp(invBox, "InvHeader", "INVENTORY & ASSEMBLY", 34f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -40f), new Vector2(-72f, 48f), TMPro.FontStyles.Bold);
+            var invBox = BunkerAssetFactory.CreatePanel(invRoot, "InvPanel", RetroPalette.PanelDark, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(840f, 650f));
+            BunkerAssetFactory.CreateTmp(invBox, "InvHeader", "INVENTORY", 34f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -38f), new Vector2(-72f, 48f), TMPro.FontStyles.Bold);
+            BunkerAssetFactory.CreateTmp(invBox, "InvSubHint", "Click an item to hold it. Click two compatible parts to combine.", 16.5f, RetroPalette.TextSecondary, TMPro.TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -76f), new Vector2(-72f, 32f));
 
             var slotBtns = new UnityEngine.UI.Button[6];
             var slotLbls = new TMPro.TextMeshProUGUI[6];
             var slotIcons = new UnityEngine.UI.Image[6];
+            var slotBorders = new UnityEngine.UI.Image[6];
             for (int i = 0; i < 6; i++)
             {
-                int col = i % 2;
-                int row = i / 2;
-                float x = -390f + col * 245f;
-                float y = 140f - row * 125f;
-                var b = BunkerAssetFactory.CreateRetroButton(invBox, $"ItemSlot_{i}", "", sprites["UI_Panel"], new Vector2(x, y), new Vector2(232f, 108f), 15f);
+                int col = i % 3;
+                int row = i / 3;
+                float x = -256f + col * 256f;
+                float y = 115f - row * 134f;
+                var b = BunkerAssetFactory.CreateRetroButton(invBox, $"ItemSlot_{i}", "", sprites["UI_Panel"], new Vector2(x, y), new Vector2(236f, 116f), 15f);
                 var iconRt = BunkerAssetFactory.CreatePanel(b.transform, "Icon", Color.white, sprites["Icon_RedFuse"], new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(38f, 0f), new Vector2(54f, 54f));
                 slotIcons[i] = iconRt.GetComponent<UnityEngine.UI.Image>();
                 slotLbls[i] = BunkerAssetFactory.CreateTmp(b.transform, "Name", "EMPTY", 15.5f, RetroPalette.TextMuted, TMPro.TextAlignmentOptions.Left,
                     new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(36f, 0f), new Vector2(-88f, -14f), TMPro.FontStyles.Bold);
                 slotLbls[i].textWrappingMode = TMPro.TextWrappingModes.Normal;
+                var borderRt = BunkerAssetFactory.CreatePanel(b.transform, "SelectedBorder", Color.white, sprites["UI_YellowBorder"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                borderRt.gameObject.SetActive(false);
+                slotBorders[i] = borderRt.GetComponent<UnityEngine.UI.Image>();
                 slotBtns[i] = b;
             }
 
-            var descBox = BunkerAssetFactory.CreatePanel(invBox, "DescBox", RetroPalette.PanelMid, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-268f, -225f), new Vector2(476f, 146f));
-            var itemTitleTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemTitle", "NO ITEM", 19f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.TopLeft,
-                Vector2.zero, Vector2.one, new Vector2(0f, -8f), new Vector2(-28f, -20f), TMPro.FontStyles.Bold);
+            var descBox = BunkerAssetFactory.CreatePanel(invBox, "DescBox", RetroPalette.PanelMid, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -158f), new Vector2(748f, 146f));
+            var itemTitleTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemTitle", "NO ITEM SELECTED", 19f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.TopLeft,
+                Vector2.zero, Vector2.one, new Vector2(0f, -10f), new Vector2(-28f, -20f), TMPro.FontStyles.Bold);
             var itemDescTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemDesc", "", 15.5f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.TopLeft,
-                Vector2.zero, Vector2.one, new Vector2(0f, -38f), new Vector2(-28f, -48f));
+                Vector2.zero, Vector2.one, new Vector2(0f, -38f), new Vector2(-28f, -68f));
             itemDescTmp.textWrappingMode = TMPro.TextWrappingModes.Normal;
             itemDescTmp.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+            var combFeedback = BunkerAssetFactory.CreateTmp(descBox, "Feedback", "", 16f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.BottomLeft,
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 22f), new Vector2(-28f, 28f), TMPro.FontStyles.Bold);
 
-            var combBox = BunkerAssetFactory.CreatePanel(invBox, "CombineBox", RetroPalette.PanelMid, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(280f, 20f), new Vector2(480f, 440f));
-            BunkerAssetFactory.CreateTmp(combBox, "CombineHdr", "WORKBENCH COMBINE", 24f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Center,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -34f), new Vector2(440f, 40f), TMPro.FontStyles.Bold);
-            var combBtnA = BunkerAssetFactory.CreateRetroButton(combBox, "CombineSlotA", "", sprites["UI_Panel"], new Vector2(-112f, 55f), new Vector2(196f, 118f), 16f, RetroPalette.PanelDark);
-            var combLblA = combBtnA.GetComponentInChildren<TMPro.TextMeshProUGUI>();
-            var combBtnB = BunkerAssetFactory.CreateRetroButton(combBox, "CombineSlotB", "", sprites["UI_Panel"], new Vector2(112f, 55f), new Vector2(196f, 118f), 16f, RetroPalette.PanelDark);
-            var combLblB = combBtnB.GetComponentInChildren<TMPro.TextMeshProUGUI>();
-            var combineBtn = BunkerAssetFactory.CreateRetroButton(combBox, "CombineActionBtn", "COMBINE PARTS", sprites["UI_Panel"], new Vector2(0f, -72f), new Vector2(280f, 58f), 22f, new Color(0.24f, 0.30f, 0.21f, 1f));
-            var combFeedback = BunkerAssetFactory.CreateTmp(combBox, "Feedback", "", 18f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 56f), new Vector2(430f, 70f));
-
-            var invCloseBtn = BunkerAssetFactory.CreateRetroButton(invBox, "CloseInvBtn", "[TAB / ESC] CLOSE", sprites["UI_Panel"], new Vector2(280f, -276f), new Vector2(280f, 52f), 20f);
+            var invCloseBtn = BunkerAssetFactory.CreateRetroButton(invBox, "CloseInvBtn", "[TAB / ESC] CLOSE", sprites["UI_Panel"], new Vector2(0f, -276f), new Vector2(280f, 50f), 20f);
             var invCtrl = invRoot.gameObject.AddComponent<InventoryUIController>();
             foreach (var kv in sprites)
             {
@@ -410,8 +416,7 @@ namespace BunkerEscape.Editor
             var inv = Object.FindAnyObjectByType<PlayerInventory>();
             hudCtrl.Configure(inv, dotRt.GetComponent<UnityEngine.UI.Image>(), ringRt.GetComponent<UnityEngine.UI.Image>(),
                 promptBox.gameObject, promptTxt, subBox.gameObject, subTxt, badgeBox.gameObject, badgeTxt, hintBox.gameObject);
-            invCtrl.Configure(inv, hudCtrl, slotBtns, slotLbls, slotIcons, itemTitleTmp, itemDescTmp,
-                combBtnA, combLblA, combBtnB, combLblB, combineBtn, invCloseBtn, combFeedback);
+            invCtrl.Configure(inv, hudCtrl, slotBtns, slotLbls, slotIcons, slotBorders, itemTitleTmp, itemDescTmp, invCloseBtn, combFeedback);
 
             EditorSceneManager.SaveScene(scene, SceneGameplay);
         }
@@ -502,7 +507,7 @@ namespace BunkerEscape.Editor
             var credPanel = BunkerAssetFactory.CreatePanel(canvas.transform, "CreditsCard", new Color(0.043f, 0.051f, 0.055f, 0.76f), sprites["UI_Panel"],
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -20f), new Vector2(820f, 520f));
             credPanel.gameObject.SetActive(false);
-            BunkerAssetFactory.CreateTmp(credPanel, "Title", "BUNKER: WATERTIGHT", 44f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Center,
+            BunkerAssetFactory.CreateTmp(credPanel, "Title", "WHAT'S LEFT FOR ONE", 44f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -54f), new Vector2(740f, 56f), TMPro.FontStyles.Bold);
             BunkerAssetFactory.CreateTmp(credPanel, "Epilogue", "Out into the sunlight. They were waiting on the ridge.", 22f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(720f, 40f));

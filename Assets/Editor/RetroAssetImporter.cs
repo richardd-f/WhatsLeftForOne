@@ -14,12 +14,24 @@ namespace BunkerEscape.Editor
             {
                 importer.textureType = TextureImporterType.Sprite;
                 importer.spriteImportMode = SpriteImportMode.Single;
-                importer.filterMode = FilterMode.Point;
+                if (path.EndsWith("UI_ScrimGradient.png"))
+                {
+                    importer.filterMode = FilterMode.Bilinear;
+                    importer.wrapMode = TextureWrapMode.Clamp;
+                }
+                else
+                {
+                    importer.filterMode = FilterMode.Point;
+                }
                 importer.mipmapEnabled = false;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 if (path.EndsWith("UI_Panel.png"))
                 {
                     importer.spriteBorder = new Vector4(3f, 3f, 3f, 3f);
+                }
+                else if (path.EndsWith("UI_YellowBorder.png"))
+                {
+                    importer.spriteBorder = new Vector4(4f, 4f, 4f, 4f);
                 }
                 return;
             }

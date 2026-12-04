@@ -12,20 +12,19 @@ namespace BunkerEscape.UI
         [SerializeField] private UnityEngine.UI.Button[] slotButtons;
         [SerializeField] private TMPro.TextMeshProUGUI[] slotLabels;
         [SerializeField] private UnityEngine.UI.Image[] slotIcons;
+        [SerializeField] private UnityEngine.UI.Image[] slotSelectionBorders;
         [SerializeField] private TMPro.TextMeshProUGUI itemTitleText;
         [SerializeField] private TMPro.TextMeshProUGUI itemDescText;
-        [SerializeField] private UnityEngine.UI.Button combineSlotAButton;
-        [SerializeField] private TMPro.TextMeshProUGUI combineSlotALabel;
-        [SerializeField] private UnityEngine.UI.Button combineSlotBButton;
-        [SerializeField] private TMPro.TextMeshProUGUI combineSlotBLabel;
-        [SerializeField] private UnityEngine.UI.Button combineActionButton;
         [SerializeField] private UnityEngine.UI.Button closeButton;
         [SerializeField] private TMPro.TextMeshProUGUI combineFeedbackText;
 
-        private readonly Dictionary<string, Sprite> _iconSprites = new Dictionary<string, Sprite>();
-        private InventoryItemId _slotA = InventoryItemId.None;
-        private InventoryItemId _slotB = InventoryItemId.None;
-        private InventoryItemId _inspected = InventoryItemId.None;
+        [SerializeField] private Sprite redFuseIcon;
+        [SerializeField] private Sprite yellowFuseIcon;
+        [SerializeField] private Sprite handwheelIcon;
+        [SerializeField] private Sprite lockingPinIcon;
+        [SerializeField] private Sprite repairedWheelIcon;
+
+        private static readonly Color SelectedSlotTint = new Color(0.18f, 0.19f, 0.16f, 1f);
 
         public void Configure(
             PlayerInventory inv,
@@ -33,11 +32,9 @@ namespace BunkerEscape.UI
             UnityEngine.UI.Button[] btns,
             TMPro.TextMeshProUGUI[] labels,
             UnityEngine.UI.Image[] icons,
+            UnityEngine.UI.Image[] borders,
             TMPro.TextMeshProUGUI titleTmp,
             TMPro.TextMeshProUGUI descTmp,
-            UnityEngine.UI.Button cBtnA, TMPro.TextMeshProUGUI cLabelA,
-            UnityEngine.UI.Button cBtnB, TMPro.TextMeshProUGUI cLabelB,
-            UnityEngine.UI.Button combineBtn,
             UnityEngine.UI.Button closeBtn,
             TMPro.TextMeshProUGUI feedbackTmp)
         {
@@ -46,20 +43,37 @@ namespace BunkerEscape.UI
             slotButtons = btns;
             slotLabels = labels;
             slotIcons = icons;
+            slotSelectionBorders = borders;
             itemTitleText = titleTmp;
             itemDescText = descTmp;
-            combineSlotAButton = cBtnA;
-            combineSlotALabel = cLabelA;
-            combineSlotBButton = cBtnB;
-            combineSlotBLabel = cLabelB;
-            combineActionButton = combineBtn;
             closeButton = closeBtn;
             combineFeedbackText = feedbackTmp;
         }
 
         public void RegisterIcon(string key, Sprite sprite)
         {
-            if (sprite != null && !string.IsNullOrEmpty(key)) _iconSprites[key] = sprite;
+            if (sprite == null || string.IsNullOrEmpty(key)) return;
+            switch (key)
+            {
+                case "Icon_RedFuse": redFuseIcon = sprite; break;
+                case "Icon_YellowFuse": yellowFuseIcon = sprite; break;
+                case "Icon_Handwheel": handwheelIcon = sprite; break;
+                case "Icon_LockingPin": lockingPinIcon = sprite; break;
+                case "Icon_RepairedWheel": repairedWheelIcon = sprite; break;
+            }
+        }
+
+        private Sprite GetIconSprite(InventoryItemId id)
+        {
+            return id switch
+            {
+                InventoryItemId.RedFuse => redFuseIcon,
+                InventoryItemId.YellowFuse => yellowFuseIcon,
+                InventoryItemId.DetachedHandwheel => handwheelIcon,
+                InventoryItemId.LockingPin => lockingPinIcon,
+                InventoryItemId.RepairedHatchWheel => repairedWheelIcon,
+                _ => null
+            };
         }
 
         private void Awake()
@@ -72,23 +86,18 @@ namespace BunkerEscape.UI
                     if (slotButtons[i] != null) slotButtons[i].onClick.AddListener(() => OnInventorySlotClicked(idx));
                 }
             }
-            if (combineSlotAButton != null) combineSlotAButton.onClick.AddListener(() => { _slotA = InventoryItemId.None; RefreshView(); });
-            if (combineSlotBButton != null) combineSlotBButton.onClick.AddListener(() => { _slotB = InventoryItemId.None; RefreshView(); });
-            if (combineActionButton != null) combineActionButton.onClick.AddListener(OnCombineClicked);
             if (closeButton != null) closeButton.onClick.AddListener(Close);
             gameObject.SetActive(false);
         }
 
         public void Open(bool workbenchContext)
         {
-            _slotA = InventoryItemId.None;
-            _slotB = InventoryItemId.None;
-            _inspected = inventory != null && inventory.Count > 0 ? inventory.Items[0] : InventoryItemId.None;
             if (combineFeedbackText != null)
             {
+                combineFeedbackText.color = RetroPalette.AccentOchre;
                 combineFeedbackText.text = workbenchContext
-                    ? "Workbench Ready — Click two parts below to assemble them."
-                    : "Select an item to inspect or assign to a Combine slot.";
+                    ? "Workbench Ready — Click two compatible parts in sequence to assemble."
+                    : "Click an item to hold it. Click two compatible parts in sequence to combine.";
             }
             gameObject.SetActive(true);
             RefreshView();
@@ -104,41 +113,51 @@ namespace BunkerEscape.UI
         private void OnInventorySlotClicked(int index)
         {
             if (inventory == null || index < 0 || index >= inventory.Count) return;
-            InventoryItemId picked = inventory.Items[index];
-            _inspected = picked;
 
-            if (_slotA == InventoryItemId.None && _slotB != picked)
-            {
-                _slotA = picked;
-            }
-            else if (_slotB == InventoryItemId.None && _slotA != picked)
-            {
-                _slotB = picked;
-            }
-            RefreshView();
-        }
+            InventoryItemId clicked = inventory.Items[index];
+            InventoryItemId current = inventory.SelectedItem;
 
-        private void OnCombineClicked()
-        {
-            if (inventory == null) return;
-            if (_slotA == InventoryItemId.None || _slotB == InventoryItemId.None)
+            if (current != InventoryItemId.None && current != clicked && inventory.CanCombine(current, clicked))
             {
-                if (combineFeedbackText != null) combineFeedbackText.text = "Place two items into Slot 1 and Slot 2 first.";
-                return;
+                if (inventory.TryCombine(current, clicked, out InventoryItemId result))
+                {
+                    if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.5f);
+                    if (combineFeedbackText != null)
+                    {
+                        combineFeedbackText.color = RetroPalette.AccentGreen;
+                        combineFeedbackText.text = $"Combined! Created: {ItemCatalog.Get(result).DisplayName}";
+                    }
+                    hud?.ShowSubtitle("Assembled Repaired Hatch Wheel. Climb the hatch ladder and crank it open!", 4.2f);
+                }
             }
-
-            if (inventory.TryCombine(_slotA, _slotB, out InventoryItemId result))
+            else if (current == clicked)
             {
-                _slotA = InventoryItemId.None;
-                _slotB = InventoryItemId.None;
-                _inspected = result;
-                if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.5f);
-                if (combineFeedbackText != null) combineFeedbackText.text = $"Crafted: {ItemCatalog.Get(result).DisplayName}!";
-                hud?.ShowSubtitle("Assembled Repaired Hatch Wheel. Climb the hatch ladder and crank it open!", 4.2f);
+                inventory.SelectItem(InventoryItemId.None);
+                if (combineFeedbackText != null)
+                {
+                    combineFeedbackText.color = RetroPalette.TextSecondary;
+                    combineFeedbackText.text = "Item stowed. Click any item to hold it.";
+                }
             }
             else
             {
-                if (combineFeedbackText != null) combineFeedbackText.text = "These parts don't fit together.";
+                inventory.SelectItem(clicked);
+                if (combineFeedbackText != null)
+                {
+                    combineFeedbackText.color = RetroPalette.AccentOchre;
+                    if (clicked == InventoryItemId.DetachedHandwheel && inventory.HasItem(InventoryItemId.LockingPin))
+                    {
+                        combineFeedbackText.text = "Holding Detached Hatch Handwheel — click Steel Locking Pin to combine!";
+                    }
+                    else if (clicked == InventoryItemId.LockingPin && inventory.HasItem(InventoryItemId.DetachedHandwheel))
+                    {
+                        combineFeedbackText.text = "Holding Steel Locking Pin — click Detached Hatch Handwheel to combine!";
+                    }
+                    else
+                    {
+                        combineFeedbackText.text = $"Holding: {ItemCatalog.Get(clicked).DisplayName}";
+                    }
+                }
             }
 
             RefreshView();
@@ -147,6 +166,8 @@ namespace BunkerEscape.UI
         private void RefreshView()
         {
             int count = inventory != null ? inventory.Count : 0;
+            InventoryItemId selected = inventory != null ? inventory.SelectedItem : InventoryItemId.None;
+
             if (slotButtons != null)
             {
                 for (int i = 0; i < slotButtons.Length; i++)
@@ -154,6 +175,7 @@ namespace BunkerEscape.UI
                     bool has = i < count;
                     InventoryItemId id = has ? inventory.Items[i] : InventoryItemId.None;
                     ItemMetadata meta = ItemCatalog.Get(id);
+                    bool isSelected = has && id == selected;
 
                     if (slotLabels != null && i < slotLabels.Length && slotLabels[i] != null)
                     {
@@ -165,7 +187,8 @@ namespace BunkerEscape.UI
                         slotIcons[i].gameObject.SetActive(has);
                         if (has)
                         {
-                            if (_iconSprites.TryGetValue(meta.IconKey, out Sprite sp))
+                            Sprite sp = GetIconSprite(id);
+                            if (sp != null)
                             {
                                 slotIcons[i].sprite = sp;
                                 slotIcons[i].color = Color.white;
@@ -176,29 +199,32 @@ namespace BunkerEscape.UI
                             }
                         }
                     }
-                    if (slotButtons[i] != null) slotButtons[i].interactable = has;
+                    if (slotSelectionBorders != null && i < slotSelectionBorders.Length && slotSelectionBorders[i] != null)
+                    {
+                        slotSelectionBorders[i].gameObject.SetActive(isSelected);
+                    }
+                    if (slotButtons[i] != null)
+                    {
+                        slotButtons[i].interactable = has;
+                        var bg = slotButtons[i].GetComponent<UnityEngine.UI.Image>();
+                        if (bg != null)
+                        {
+                            bg.color = isSelected ? SelectedSlotTint : RetroPalette.PanelMid;
+                        }
+                    }
                 }
             }
 
-            if (_inspected != InventoryItemId.None)
+            if (selected != InventoryItemId.None)
             {
-                ItemMetadata meta = ItemCatalog.Get(_inspected);
+                ItemMetadata meta = ItemCatalog.Get(selected);
                 if (itemTitleText != null) itemTitleText.text = meta.DisplayName;
                 if (itemDescText != null) itemDescText.text = meta.Description;
             }
             else
             {
                 if (itemTitleText != null) itemTitleText.text = "NO ITEM SELECTED";
-                if (itemDescText != null) itemDescText.text = "Collect fuses, tools, or hatch parts inside the bunker.";
-            }
-
-            if (combineSlotALabel != null)
-            {
-                combineSlotALabel.text = _slotA != InventoryItemId.None ? ItemCatalog.Get(_slotA).DisplayName : "SLOT 1\n(EMPTY)";
-            }
-            if (combineSlotBLabel != null)
-            {
-                combineSlotBLabel.text = _slotB != InventoryItemId.None ? ItemCatalog.Get(_slotB).DisplayName : "SLOT 2\n(EMPTY)";
+                if (itemDescText != null) itemDescText.text = "Collect fuses, tools, or hatch parts inside the bunker. Click a slot to equip it.";
             }
         }
     }

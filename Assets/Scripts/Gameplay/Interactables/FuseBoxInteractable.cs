@@ -81,7 +81,7 @@ namespace BunkerEscape.Gameplay
                 if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.35f);
                 if (!_hasRed || !_hasYellow)
                 {
-                    string missing = !_hasRed ? "Red Fuse (check Supply Shelf)" : "Yellow Fuse (check near Alcove Crate)";
+                    string missing = !_hasRed ? "Red Fuse (check Supply Shelf)" : "Yellow Fuse (check on top of the Supply Crate in the East Alcove)";
                     interactor.Hud?.ShowSubtitle($"Fuse socketed. Still missing: {missing}.", 3.5f);
                     return;
                 }

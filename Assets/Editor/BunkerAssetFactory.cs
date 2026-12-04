@@ -46,6 +46,8 @@ namespace BunkerEscape.Editor
             var sprites = new Dictionary<string, Sprite>();
             EnsureSolidSprite("UI_Panel", 16, 16, Color.white, new Color(0.55f, 0.58f, 0.56f, 1f), sprites);
             EnsureSolidSprite("UI_Flat", 8, 8, Color.white, Color.white, sprites);
+            EnsureHorizontalGradientSprite("UI_ScrimGradient", 256, 8, new Color(0.043f, 0.051f, 0.055f, 1f), 0.88f, 0.44f, sprites);
+            EnsureBorderSprite("UI_YellowBorder", 32, 32, 3, new Color(1f, 0.847f, 0.239f, 1f), sprites);
             EnsureDotSprite("UI_Dot", 16, sprites);
             EnsureRingSprite("UI_Ring", 64, 5, sprites);
 
@@ -75,6 +77,57 @@ namespace BunkerEscape.Editor
                 {
                     bool isEdge = x == 0 || y == 0 || x == w - 1 || y == h - 1;
                     tex.SetPixel(x, y, isEdge ? border : fill);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsureHorizontalGradientSprite(string name, int w, int h, Color tint, float maxAlpha, float solidEnd, Dictionary<string, Sprite> map)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float u = w > 1 ? x / (float)(w - 1) : 0f;
+                    float alpha;
+                    if (u <= solidEnd)
+                    {
+                        alpha = maxAlpha;
+                    }
+                    else
+                    {
+                        float t = Mathf.Clamp01((u - solidEnd) / Mathf.Max(0.0001f, 1f - solidEnd));
+                        float smooth = t * t * (3f - 2f * t);
+                        alpha = Mathf.Lerp(maxAlpha, 0f, smooth);
+                    }
+                    tex.SetPixel(x, y, new Color(tint.r, tint.g, tint.b, alpha));
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsureBorderSprite(string name, int w, int h, int thickness, Color borderColor, Dictionary<string, Sprite> map)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            Color glowEdge = new Color(borderColor.r, Mathf.Min(1f, borderColor.g * 0.92f), borderColor.b * 0.75f, 0.55f);
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    int dist = Mathf.Min(Mathf.Min(x, w - 1 - x), Mathf.Min(y, h - 1 - y));
+                    if (dist < thickness)
+                    {
+                        tex.SetPixel(x, y, borderColor);
+                    }
+                    else if (dist == thickness)
+                    {
+                        tex.SetPixel(x, y, glowEdge);
+                    }
+                    else
+                    {
+                        tex.SetPixel(x, y, Color.clear);
+                    }
                 }
             }
             WritePng(name, tex, map);
@@ -259,6 +312,20 @@ namespace BunkerEscape.Editor
             silMat.SetFloat("_Smoothness", 0f);
             AssetDatabase.CreateAsset(silMat, "Assets/Materials/M_Silhouette.mat");
             mats["Silhouette"] = silMat;
+
+            var skinMat = new Material(lit);
+            skinMat.SetColor("_BaseColor", new Color(0.76f, 0.59f, 0.47f, 1f));
+            skinMat.SetFloat("_Metallic", 0f);
+            skinMat.SetFloat("_Smoothness", 0.15f);
+            AssetDatabase.CreateAsset(skinMat, "Assets/Materials/M_MotherSkin.mat");
+            mats["MotherSkin"] = skinMat;
+
+            var sleeveMat = new Material(lit);
+            sleeveMat.SetColor("_BaseColor", new Color(0.24f, 0.30f, 0.33f, 1f));
+            sleeveMat.SetFloat("_Metallic", 0f);
+            sleeveMat.SetFloat("_Smoothness", 0.15f);
+            AssetDatabase.CreateAsset(sleeveMat, "Assets/Materials/M_MotherSleeve.mat");
+            mats["MotherSleeve"] = sleeveMat;
 
             AssetDatabase.SaveAssets();
             return mats;
@@ -531,7 +598,7 @@ namespace BunkerEscape.Editor
             if (sprite != null)
             {
                 img.sprite = sprite;
-                if (sprite.name == "UI_Panel") img.type = UnityEngine.UI.Image.Type.Sliced;
+                if (sprite.name == "UI_Panel" || sprite.name == "UI_YellowBorder") img.type = UnityEngine.UI.Image.Type.Sliced;
             }
             img.raycastTarget = false;
             return rt;
@@ -706,7 +773,8 @@ namespace BunkerEscape.Editor
                 "W / A / S / D          Move\n" +
                 "MOUSE                  Look / Aim Reticle\n" +
                 "E                      Interact / Pick Up / Climb Ladder\n" +
-                "TAB  or  I             Open Inventory & Combine Parts\n" +
+                "1 - 6 / SCROLL         Switch Held Item\n" +
+                "TAB  or  I             Open Inventory (Select / Combine)\n" +
                 "ESC                    Pause / Close Active Screen\n" +
                 "HOLD SPACE / ESC       Skip Opening Cutscene (1.0 s)";
             CreateTmp(box, "Body", body, 24f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Left,

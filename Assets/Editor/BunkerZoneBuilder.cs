@@ -54,7 +54,7 @@ namespace BunkerEscape.Editor
             camGo.transform.localRotation = Quaternion.Euler(1.5f, 0f, 0f);
             var cam = camGo.AddComponent<Camera>();
             cam.fieldOfView = 46f;
-            cam.nearClipPlane = 0.08f;
+            cam.nearClipPlane = 0.05f;
             cam.farClipPlane = 80f;
             camGo.AddComponent<AudioListener>();
             var urpCam = camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
@@ -64,6 +64,7 @@ namespace BunkerEscape.Editor
             var fpc = playerGo.AddComponent<FirstPersonController>();
             fpc.ConfigureReferences(cam);
             var interactor = playerGo.AddComponent<PlayerInteractor>();
+            var heldItem = BuildFirstPersonHeldItemRig(playerGo, camGo.transform, inv, mats);
 
             var volGo = new GameObject("Global Volume");
             var vol = volGo.AddComponent<Volume>();
@@ -92,9 +93,11 @@ namespace BunkerEscape.Editor
             // Outer Perimeter Walls (X = -3, X = +3.2, Z = 0 South, Z = 5 North doorway)
             PlaceColliderWall(z1, "Z1_Wall_West", new Vector3(-3.0f, 1.75f, 2.5f), new Vector3(0.35f, 3.5f, 5.2f), mats["ConcreteWet"]);
             PlaceColliderWall(z1, "Z1_Wall_East", new Vector3(3.15f, 1.75f, 2.5f), new Vector3(0.35f, 3.5f, 5.2f), mats["ConcreteWet"]);
-            // South wall with blast door frame at X=0, Z=0
-            PlaceColliderWall(z1, "Z1_Wall_South_W", new Vector3(-2.0f, 1.75f, -0.05f), new Vector3(2.4f, 3.5f, 0.35f), mats["ConcreteWet"]);
-            PlaceColliderWall(z1, "Z1_Wall_South_E", new Vector3(2.0f, 1.75f, -0.05f), new Vector3(2.4f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            // South wall with blast door frame at X=0, Z=0 (flush overlap + header + steel backing to eliminate any corner slits)
+            PlaceColliderWall(z1, "Z1_Wall_South_W", new Vector3(-1.88f, 1.75f, -0.05f), new Vector3(2.64f, 3.55f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z1, "Z1_Wall_South_E", new Vector3(1.88f, 1.75f, -0.05f), new Vector3(2.64f, 3.55f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z1, "Z1_Wall_South_Hdr", new Vector3(0f, 3.06f, -0.05f), new Vector3(1.35f, 1.06f, 0.35f), mats["ConcreteHazard"]);
+            PlaceColliderWall(z1, "Z1_Wall_South_Back", new Vector3(0f, 1.35f, -0.15f), new Vector3(1.40f, 2.75f, 0.12f), mats["SteelDark"]);
             // North wall with Doorway A opening centered at X=-0.5, Z=5.0
             PlaceColliderWall(z1, "Z1_Wall_North_W", new Vector3(-2.25f, 1.75f, 5.0f), new Vector3(2.0f, 3.5f, 0.35f), mats["ConcreteWet"]);
             PlaceColliderWall(z1, "Z1_Wall_North_E", new Vector3(1.9f, 1.75f, 5.0f), new Vector3(3.3f, 3.5f, 0.35f), mats["ConcreteWet"]);
@@ -204,10 +207,11 @@ namespace BunkerEscape.Editor
             CreatePointLight(z1, "Light_Alcove_Flashlight", new Vector3(1.85f, 0.55f, 2.45f), new Color(1.0f, 0.85f, 0.62f, 1f), 5.0f, 5.5f);
 
             BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_StorageCrate", z1, new Vector3(2.35f, 0f, 0.78f), Vector3.zero, mats["SteelOlive"], true, "Alcove_SupplyCrate"), 0.0f);
-            var yellowFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Yellow", z1, new Vector3(1.72f, 0.05f, 1.02f), new Vector3(90f, 35f, 0f), mats["PipeYellow"], true, "Pickup_YellowFuse");
-            BunkerAssetFactory.PlaceBottomAt(yellowFuseObj, 0.0f);
-            AddPickupSphere(yellowFuseObj);
+            var yellowFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Yellow", z1, new Vector3(2.25f, 0.75f, 0.82f), new Vector3(90f, 35f, 0f), mats["PipeYellow"], true, "Pickup_YellowFuse");
+            BunkerAssetFactory.PlaceBottomAt(yellowFuseObj, 0.75f);
+            AddPickupSphere(yellowFuseObj, 0.28f);
             yellowFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.YellowFuse);
+            CreatePointLight(z1, "Light_YellowFuse_Accent", new Vector3(2.25f, 1.25f, 0.85f), RetroPalette.AccentOchre, 1.4f, 2.2f);
 
             // =========================================================================
             // ZONE 2 — PUMP & FILTRATION CHAMBER (X: -3..+3, Z: 5..11.5, Y: 0)
@@ -228,6 +232,7 @@ namespace BunkerEscape.Editor
             PlaceColliderWall(z2, "Z2_Wall_North", new Vector3(0.0f, 1.75f, 13.0f), new Vector3(6.5f, 3.5f, 0.35f), mats["ConcreteWet"]);
             PlaceColliderWall(z2, "Z2_Wall_DoorB_W", new Vector3(-2.1f, 1.75f, 10.8f), new Vector3(2.0f, 3.5f, 0.35f), mats["ConcreteWet"]);
             PlaceColliderWall(z2, "Z2_Wall_DoorB_E", new Vector3(1.8f, 1.75f, 10.8f), new Vector3(3.0f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z2, "Z2_Wall_DoorB_Hdr", new Vector3(-0.40f, 2.90f, 10.8f), new Vector3(1.6f, 1.25f, 0.35f), mats["ConcreteHazard"]);
 
             var z2LightObj = CreatePointLight(z2, "Light_Zone2_Pump", new Vector3(0f, 3.1f, 7.8f), RetroPalette.FluorescentSick, 7.0f, 11.0f).gameObject;
             z2LightObj.SetActive(false);
@@ -304,6 +309,7 @@ namespace BunkerEscape.Editor
             PlaceColliderWall(z3, "Z3_Wall_South", new Vector3(0.0f, 5.25f, 5.0f), new Vector3(6.2f, 3.5f, 0.35f), mats["ConcreteWet"]);
             PlaceColliderWall(z3, "Z3_Wall_East_S", new Vector3(3.05f, 5.25f, 6.0f), new Vector3(0.35f, 3.5f, 2.2f), mats["ConcreteWet"]);
             PlaceColliderWall(z3, "Z3_Wall_East_N", new Vector3(3.05f, 5.25f, 10.2f), new Vector3(0.35f, 3.5f, 2.4f), mats["ConcreteWet"]);
+            PlaceColliderWall(z3, "Z3_Wall_East_Hdr", new Vector3(3.05f, 6.45f, 8.0f), new Vector3(0.35f, 1.25f, 2.2f), mats["ConcreteHazard"]);
             CreatePointLight(z3, "Light_Zone3", new Vector3(0f, 6.6f, 8.2f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
 
             // North Wall Colored Pipes + Stencil Numbers 4, 1, 7
@@ -429,7 +435,98 @@ namespace BunkerEscape.Editor
                 AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/06_water_pressure_groan.wav"),
                 AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/07_fluorescent_hum_alcove.wav"),
                 AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/05_blastdoor_slam_impact.wav"),
-                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/04_footsteps_sprint.wav"));
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/04_footsteps_sprint.wav"),
+                heldItem);
+        }
+
+        private static FirstPersonHeldItem BuildFirstPersonHeldItemRig(
+            GameObject playerGo,
+            Transform camTransform,
+            PlayerInventory inv,
+            Dictionary<string, Material> mats)
+        {
+            var rigRoot = new GameObject("HeldItemRig").transform;
+            rigRoot.SetParent(camTransform, false);
+            rigRoot.localPosition = new Vector3(0.25f, -0.20f, 0.45f);
+            rigRoot.localRotation = Quaternion.identity;
+
+            var armRoot = new GameObject("HeldRightArm").transform;
+            armRoot.SetParent(rigRoot, false);
+            armRoot.localPosition = new Vector3(0.06f, -0.05f, 0.08f);
+            armRoot.localEulerAngles = new Vector3(-28f, -18f, 10f);
+
+            var sleeve = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            sleeve.name = "ArmSleeve";
+            sleeve.transform.SetParent(armRoot, false);
+            sleeve.transform.localPosition = new Vector3(0f, 0f, -0.05f);
+            sleeve.transform.localScale = new Vector3(0.095f, 0.095f, 0.22f);
+            Object.DestroyImmediate(sleeve.GetComponent<Collider>());
+            var sleeveRend = sleeve.GetComponent<Renderer>();
+            sleeveRend.sharedMaterial = mats["MotherSleeve"];
+            sleeveRend.shadowCastingMode = ShadowCastingMode.Off;
+
+            var hand = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            hand.name = "ArmHand";
+            hand.transform.SetParent(armRoot, false);
+            hand.transform.localPosition = new Vector3(0f, 0f, 0.09f);
+            hand.transform.localScale = new Vector3(0.085f, 0.085f, 0.10f);
+            Object.DestroyImmediate(hand.GetComponent<Collider>());
+            var handRend = hand.GetComponent<Renderer>();
+            handRend.sharedMaterial = mats["MotherSkin"];
+            handRend.shadowCastingMode = ShadowCastingMode.Off;
+
+            var grip = new GameObject("ItemGripPoint").transform;
+            grip.SetParent(rigRoot, false);
+            grip.localPosition = new Vector3(-0.02f, 0.045f, 0.04f);
+            grip.localRotation = Quaternion.identity;
+
+            GameObject visRed = SpawnHeldVisual(FbxP1, "Puzzle1_Fuse_Red", "Held_RedFuse", grip, new Vector3(52f, -24f, 20f), 1.25f, mats["SteelRed"]);
+            GameObject visYellow = SpawnHeldVisual(FbxP1, "Puzzle1_Fuse_Yellow", "Held_YellowFuse", grip, new Vector3(52f, -24f, 20f), 1.25f, mats["PipeYellow"]);
+            GameObject visWheel = SpawnHeldVisual(FbxP4A, "Puzzle4_DetachedWheel", "Held_DetachedWheel", grip, new Vector3(55f, -35f, 15f), 0.36f, mats["SteelRed"]);
+            GameObject visPin = SpawnHeldVisual(FbxP4B, "Puzzle4_LockingPin", "Held_LockingPin", grip, new Vector3(32f, -32f, 24f), 1.05f, mats["SteelDark"]);
+            GameObject visRepaired = SpawnHeldVisual(FbxP4Repaired, "Puzzle4_RepairedWheel", "Held_RepairedWheel", grip, new Vector3(55f, -35f, 15f), 0.36f, mats["KitWheel"]);
+
+            var fillLight = CreatePointLight(rigRoot, "HeldItemFillLight", new Vector3(-0.10f, 0.22f, -0.10f), new Color(1f, 0.94f, 0.85f, 1f), 0.24f, 1.0f);
+
+            var held = playerGo.AddComponent<FirstPersonHeldItem>();
+            held.Configure(inv, rigRoot, armRoot.gameObject, visRed, visYellow, visWheel, visPin, visRepaired, fillLight);
+            return held;
+        }
+
+        private static GameObject SpawnHeldVisual(
+            string fbxPath,
+            string subName,
+            string visualName,
+            Transform gripParent,
+            Vector3 localEuler,
+            float uniformScale,
+            Material mat)
+        {
+            var holder = new GameObject(visualName);
+            holder.transform.SetParent(gripParent, false);
+            holder.transform.localPosition = Vector3.zero;
+            holder.transform.localRotation = Quaternion.identity;
+
+            var meshObj = BunkerAssetFactory.SpawnSubMesh(fbxPath, subName, holder.transform, Vector3.zero, localEuler, mat, false, subName + "_Mesh");
+            meshObj.transform.localScale = Vector3.one * uniformScale;
+            foreach (var col in meshObj.GetComponentsInChildren<Collider>(true))
+            {
+                Object.DestroyImmediate(col);
+            }
+            var renderers = meshObj.GetComponentsInChildren<Renderer>(true);
+            foreach (var r in renderers)
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            if (renderers.Length > 0)
+            {
+                Bounds b = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                meshObj.transform.position += holder.transform.position - b.center;
+            }
+
+            holder.SetActive(false);
+            return holder;
         }
 
         private static void PlaceColliderWall(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
