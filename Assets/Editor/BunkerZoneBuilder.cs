@@ -143,13 +143,13 @@ namespace BunkerEscape.Editor
             var doorALedObj = BunkerAssetFactory.SpawnSubMesh(FbxBulkhead, "BulkheadDoor_StatusLED", z1, new Vector3(-0.50f, 2.25f, 4.74f), Vector3.zero, mats["RedLED"], false, "DoorA_LED");
             var doorALedLight = CreatePointLight(z1, "Light_DoorA_LED", new Vector3(-0.50f, 2.25f, 4.65f), RetroPalette.AccentAlert, 2.4f, 4.0f);
 
-            // Overhead Bulkhead Lights (Shot 9 flickering lighting)
-            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Base", z1, new Vector3(-0.20f, 3.40f, 1.55f), new Vector3(90f, 0f, 0f), mats["KitLightBase"], false, "Z1_Light_Airlock");
-            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Glass", z1, new Vector3(-0.20f, 3.36f, 1.55f), new Vector3(90f, 0f, 0f), mats["KitLightGlass"], false, "Z1_Light_Airlock_Glass");
+            // Overhead Bulkhead Lights (mounted flush against Y=3.55 ceiling, glass dome hanging down)
+            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Base", z1, new Vector3(-0.20f, 3.55f, 1.55f), new Vector3(180f, 0f, 0f), mats["KitLightBase"], false, "Z1_Light_Airlock");
+            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Glass", z1, new Vector3(-0.20f, 3.55f, 1.55f), new Vector3(180f, 0f, 0f), mats["KitLightGlass"], false, "Z1_Light_Airlock_Glass");
             var lgtAirlock = CreatePointLight(z1, "Light_Int_Airlock", new Vector3(-0.20f, 3.15f, 1.55f), RetroPalette.FluorescentSick, 7.5f, 9.0f);
 
-            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Base", z1, new Vector3(0.65f, 3.40f, 3.35f), new Vector3(90f, 0f, 0f), mats["KitLightBase"], false, "Z1_Light_North");
-            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Glass", z1, new Vector3(0.65f, 3.36f, 3.35f), new Vector3(90f, 0f, 0f), mats["KitLightGlass"], false, "Z1_Light_North_Glass");
+            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Base", z1, new Vector3(0.65f, 3.55f, 3.35f), new Vector3(180f, 0f, 0f), mats["KitLightBase"], false, "Z1_Light_North");
+            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Glass", z1, new Vector3(0.65f, 3.55f, 3.35f), new Vector3(180f, 0f, 0f), mats["KitLightGlass"], false, "Z1_Light_North_Glass");
             var lgtNorth = CreatePointLight(z1, "Light_Int_North", new Vector3(0.65f, 3.15f, 3.35f), RetroPalette.FluorescentSick, 6.5f, 8.5f);
 
             // West Wall: Supply Shelf + Red Fuse + Power Notice + Auxiliary Fuse Box
@@ -161,7 +161,7 @@ namespace BunkerEscape.Editor
             AddPickupSphere(redFuseObj);
             redFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.RedFuse);
 
-            var noticeObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", z1, new Vector3(-2.79f, 1.48f, 4.10f), new Vector3(0f, -90f, 0f), mats["SignNotice"], true, "Z1_PowerNotice");
+            var noticeObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", z1, new Vector3(-2.79f, 1.48f, 4.10f), new Vector3(0f, 90f, 0f), mats["SignNotice"], true, "Z1_PowerNotice");
             EnsureNoteColliderThickness(noticeObj);
             noticeObj.AddComponent<ReadableNoteInteractable>().Configure(
                 "Inspect Emergency Power Notice",
@@ -219,11 +219,14 @@ namespace BunkerEscape.Editor
             var z2 = new GameObject("Zone2_PumpChamber").transform;
             z2.SetParent(worldRoot, false);
 
-            // Dark sump pit floor underneath Zone 2 grates so no sky void peeks through grates
+            // Continuous Zone 2 floor coverage (X: -3..+3.5, Z: 5..13.2) so there are zero pit traps
             PlaceColliderWall(z2, "Z2_SumpBottom", new Vector3(0f, -0.95f, 8.8f), new Vector3(6.8f, 0.25f, 8.4f), mats["ConcreteWet"]);
-            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z2, new Vector3(-1f, -0.05f, 7.0f), Vector3.zero, mats["SteelGrate"], true, "Z2_Grate_W");
-            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z2, new Vector3(1.5f, -0.05f, 7.0f), Vector3.zero, mats["SteelGrate"], true, "Z2_Grate_E");
-            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z2, new Vector3(-0.5f, -0.1f, 10.6f), Vector3.zero, mats["ConcreteWet"], true, "Z2_Floor_Ladder");
+            var z2gw = BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z2, new Vector3(-1f, -0.05f, 8.0f), Vector3.zero, mats["SteelGrate"], true, "Z2_Grate_W");
+            z2gw.transform.localScale = new Vector3(1f, 1f, 1.5f);
+            var z2ge = BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z2, new Vector3(1.5f, -0.05f, 8.0f), Vector3.zero, mats["SteelGrate"], true, "Z2_Grate_E");
+            z2ge.transform.localScale = new Vector3(1f, 1f, 1.5f);
+            var z2fl = BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z2, new Vector3(0f, -0.1f, 11.8f), Vector3.zero, mats["ConcreteWet"], true, "Z2_Floor_Ladder");
+            z2fl.transform.localScale = new Vector3(1.65f, 1f, 0.7f);
             BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_Slab", z2, new Vector3(-1f, 3.55f, 7.2f), Vector3.zero, mats["ConcreteWet"], false, "Z2_Ceil_1");
             BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_Slab", z2, new Vector3(1.5f, 3.55f, 7.2f), Vector3.zero, mats["ConcreteWet"], false, "Z2_Ceil_2");
 
@@ -248,10 +251,10 @@ namespace BunkerEscape.Editor
             for (int i = 0; i < 3; i++)
             {
                 float zOff = 7.1f + i * 0.9f;
-                BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeBody_{(char)('A' + i)}", z2, new Vector3(-2.74f, 1.90f, zOff), new Vector3(0f, -90f, 0f), mats["SteelDark"], false);
-                BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeDial_{(char)('A' + i)}", z2, new Vector3(-2.69f, 1.90f, zOff), new Vector3(0f, -90f, 0f), mats["SignGauge"], false);
-                var needle = BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeNeedle_{(char)('A' + i)}", z2, new Vector3(-2.68f, 1.90f, zOff), new Vector3(0f, -90f, 0f), mats["SteelRed"], false);
-                var wheel = BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_ValveWheel_{(char)('A' + i)}", z2, new Vector3(-2.55f, 1.32f, zOff), new Vector3(0f, -90f, 0f), mats["SteelRed"], true);
+                BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeBody_{(char)('A' + i)}", z2, new Vector3(-2.68f, 1.76f, zOff), new Vector3(0f, 90f, 0f), mats["SteelDark"], false);
+                BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeDial_{(char)('A' + i)}", z2, new Vector3(-2.63f, 1.76f, zOff), new Vector3(0f, 90f, 0f), mats["SignGauge"], false);
+                var needle = BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeNeedle_{(char)('A' + i)}", z2, new Vector3(-2.61f, 1.76f, zOff), new Vector3(0f, 90f, 0f), mats["SteelRed"], false);
+                var wheel = BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_ValveWheel_{(char)('A' + i)}", z2, new Vector3(-2.55f, 1.32f, zOff), new Vector3(0f, 90f, 0f), mats["SteelRed"], true);
                 var sv = wheel.AddComponent<SteamValveInteractable>();
                 sv.Configure(manifold, vNames[i], wheel.transform, needle.transform, initSteps[i]);
                 valves[i] = sv;
@@ -300,7 +303,8 @@ namespace BunkerEscape.Editor
 
             BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z3, new Vector3(-1f, 3.50f, 7.0f), Vector3.zero, mats["SteelGrate"], true, "Z3_Grate_W");
             BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z3, new Vector3(1.2f, 3.50f, 7.0f), Vector3.zero, mats["ConcreteWet"], true, "Z3_Floor_E");
-            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z3, new Vector3(-0.5f, 3.50f, 10.4f), Vector3.zero, mats["ConcreteWet"], true, "Z3_Floor_Landing");
+            var z3Landing = BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z3, new Vector3(0f, 3.50f, 10.2f), Vector3.zero, mats["ConcreteWet"], true, "Z3_Floor_Landing");
+            z3Landing.transform.localScale = new Vector3(1.65f, 1f, 0.75f);
             BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_Slab", z3, new Vector3(0f, 7.05f, 8.0f), Vector3.zero, mats["ConcreteWet"], false, "Z3_Ceil");
             BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Catwalk_Railing", z3, new Vector3(0f, 4.10f, 5.15f), Vector3.zero, mats["SteelDark"], true, "Z3_Railing_S");
 
@@ -314,14 +318,15 @@ namespace BunkerEscape.Editor
 
             // North Wall Colored Pipes + Stencil Numbers 4, 1, 7
             BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ColoredPipes", z3, new Vector3(0f, 5.45f, 11.10f), Vector3.zero, mats["PipeBlue"], false, "Z3_ColoredPipes");
-            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_4", z3, new Vector3(-1.1f, 4.75f, 11.15f), Vector3.zero, mats["Stencil4"], false, "Z3_Stencil_4");
-            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_1", z3, new Vector3(0.0f, 4.75f, 11.15f), Vector3.zero, mats["Stencil1"], false, "Z3_Stencil_1");
-            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_7", z3, new Vector3(1.1f, 4.75f, 11.15f), Vector3.zero, mats["Stencil7"], false, "Z3_Stencil_7");
+            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_4", z3, new Vector3(-1.1f, 4.75f, 11.15f), new Vector3(0f, 180f, 0f), mats["Stencil4"], false, "Z3_Stencil_4");
+            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_1", z3, new Vector3(0.0f, 4.75f, 11.15f), new Vector3(0f, 180f, 0f), mats["Stencil1"], false, "Z3_Stencil_1");
+            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_7", z3, new Vector3(1.1f, 4.75f, 11.15f), new Vector3(0f, 180f, 0f), mats["Stencil7"], false, "Z3_Stencil_7");
 
             // Maintenance Desk + Readable Clipboard Note
             var desk = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_MaintenanceDesk", z3, new Vector3(1.75f, 3.5f, 9.85f), new Vector3(0f, 180f, 0f), mats["SteelOlive"], true, "Z3_Desk");
             BunkerAssetFactory.PlaceBottomAt(desk, 3.5f);
-            var clipObj = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ClipboardNote", z3, new Vector3(1.75f, 4.35f, 9.75f), new Vector3(-90f, 15f, 0f), mats["SignClipboard"], true, "Z3_Clipboard");
+            var clipObj = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ClipboardNote", z3, new Vector3(1.75f, 4.30f, 9.75f), new Vector3(0f, 15f, 0f), mats["SignClipboard"], true, "Z3_Clipboard");
+            BunkerAssetFactory.PlaceBottomAt(clipObj, 4.30f);
             EnsureNoteColliderThickness(clipObj);
             clipObj.AddComponent<ReadableNoteInteractable>().Configure(
                 "Read Maintenance Clipboard",
@@ -368,7 +373,7 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_CoamingFrame", z4, new Vector3(5.6f, 6.90f, 8.0f), Vector3.zero, mats["KitFrame"], false, "Z4_HatchCoaming");
             var hatchLid = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_Lid", z4, new Vector3(5.6f, 6.95f, 8.0f), Vector3.zero, mats["KitDoor"], false, "Z4_HatchLid");
             var spindle = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_BareSpindle", z4, new Vector3(5.6f, 6.80f, 8.0f), Vector3.zero, mats["SteelDark"], true, "Z4_HatchSpindle");
-            var repairedWheelVis = BunkerAssetFactory.SpawnSubMesh(FbxP4Repaired, "Puzzle4_RepairedWheel", z4, new Vector3(5.6f, 6.72f, 8.0f), new Vector3(90f, 0f, 0f), mats["KitWheel"], false, "Z4_MountedWheel");
+            var repairedWheelVis = BunkerAssetFactory.SpawnSubMesh(FbxP4Repaired, "Puzzle4_RepairedWheel", z4, new Vector3(5.6f, 6.76f, 8.0f), Vector3.zero, mats["KitWheel"], false, "Z4_MountedWheel");
             var hatchComp = spindle.AddComponent<EscapeHatchInteractable>();
             hatchComp.Configure(repairedWheelVis, hatchLid.transform);
 
@@ -401,7 +406,7 @@ namespace BunkerEscape.Editor
             // South Wall Workbench + Mounted Red Wall Toolbox hiding Item B: Steel Locking Pin
             var wbObj = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_Workbench", z4, new Vector3(5.80f, 3.5f, 5.70f), Vector3.zero, mats["WoodWorkbench"], true, "Z4_Workbench");
             BunkerAssetFactory.PlaceBottomAt(wbObj, 3.5f);
-            BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WorkbenchMat", z4, new Vector3(5.80f, 4.38f, 5.70f), new Vector3(-90f, 0f, 0f), mats["SignWorkbenchMat"], false, "Z4_WorkbenchMat");
+            BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WorkbenchMat", z4, new Vector3(5.80f, 4.545f, 5.70f), Vector3.zero, mats["SignWorkbenchMat"], false, "Z4_WorkbenchMat");
             wbObj.AddComponent<WorkbenchInteractable>();
 
             var tbBody = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WallToolbox_Body", z4, new Vector3(7.45f, 4.95f, 5.25f), Vector3.zero, mats["SteelRed"], true, "Z4_WallToolbox");

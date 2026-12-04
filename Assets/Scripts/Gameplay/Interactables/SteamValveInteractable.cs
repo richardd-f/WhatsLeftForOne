@@ -10,6 +10,8 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private Transform wheelVisual;
         [SerializeField] private Transform gaugeNeedle;
         [SerializeField] private int currentStep; // 0 = Low, 1 = SAFE Green, 2 = High
+        [SerializeField] private Quaternion wheelBaseRotation = Quaternion.identity;
+        [SerializeField] private Quaternion needleBaseRotation = Quaternion.identity;
 
         private float _targetWheelAngle;
         private float _targetNeedleAngle;
@@ -22,6 +24,8 @@ namespace BunkerEscape.Gameplay
             valveName = displayName;
             wheelVisual = wheel;
             gaugeNeedle = needle;
+            wheelBaseRotation = wheel != null ? wheel.localRotation : Quaternion.identity;
+            needleBaseRotation = needle != null ? needle.localRotation : Quaternion.identity;
             currentStep = initialStep;
             UpdateTargets();
             ApplyImmediate();
@@ -52,19 +56,19 @@ namespace BunkerEscape.Gameplay
 
         private void ApplyImmediate()
         {
-            if (wheelVisual != null) wheelVisual.localRotation = Quaternion.Euler(0f, 0f, _targetWheelAngle);
-            if (gaugeNeedle != null) gaugeNeedle.localRotation = Quaternion.Euler(0f, 0f, _targetNeedleAngle);
+            if (wheelVisual != null) wheelVisual.localRotation = wheelBaseRotation * Quaternion.Euler(0f, 0f, _targetWheelAngle);
+            if (gaugeNeedle != null) gaugeNeedle.localRotation = needleBaseRotation * Quaternion.Euler(0f, 0f, _targetNeedleAngle);
         }
 
         private void Update()
         {
             if (wheelVisual != null)
             {
-                wheelVisual.localRotation = Quaternion.Slerp(wheelVisual.localRotation, Quaternion.Euler(0f, 0f, _targetWheelAngle), Time.deltaTime * 10f);
+                wheelVisual.localRotation = Quaternion.Slerp(wheelVisual.localRotation, wheelBaseRotation * Quaternion.Euler(0f, 0f, _targetWheelAngle), Time.deltaTime * 10f);
             }
             if (gaugeNeedle != null)
             {
-                gaugeNeedle.localRotation = Quaternion.Slerp(gaugeNeedle.localRotation, Quaternion.Euler(0f, 0f, _targetNeedleAngle), Time.deltaTime * 10f);
+                gaugeNeedle.localRotation = Quaternion.Slerp(gaugeNeedle.localRotation, needleBaseRotation * Quaternion.Euler(0f, 0f, _targetNeedleAngle), Time.deltaTime * 10f);
             }
         }
     }
