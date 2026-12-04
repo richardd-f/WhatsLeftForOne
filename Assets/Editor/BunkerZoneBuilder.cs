@@ -1,0 +1,485 @@
+using System.Collections.Generic;
+using BunkerEscape.Core;
+using BunkerEscape.Gameplay;
+using BunkerEscape.UI;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace BunkerEscape.Editor
+{
+    public static class BunkerZoneBuilder
+    {
+        private const string FbxModular = "Assets/Models/COL_Bunker_Modular.fbx";
+        private const string FbxBlast = "Assets/Models/COL_BlastDoor_Entry.fbx";
+        private const string FbxBulkhead = "Assets/Models/COL_BulkheadDoor_Inner.fbx";
+        private const string FbxGate = "Assets/Models/COL_SecurityGate_Mesh.fbx";
+        private const string FbxHatch = "Assets/Models/COL_OverheadHatch.fbx";
+        private const string FbxLadder = "Assets/Models/COL_AluminumLadder.fbx";
+        private const string FbxLighting = "Assets/Models/COL_Props_Lighting.fbx";
+        private const string FbxP1 = "Assets/Models/COL_Puzzle1_FusePower.fbx";
+        private const string FbxP2 = "Assets/Models/COL_Puzzle2_ValveManifold.fbx";
+        private const string FbxP3 = "Assets/Models/COL_Puzzle3_DialLock.fbx";
+        private const string FbxP4A = "Assets/Models/COL_Puzzle4_WheelPartA.fbx";
+        private const string FbxP4B = "Assets/Models/COL_Puzzle4_WheelPartB.fbx";
+        private const string FbxP4Repaired = "Assets/Models/COL_Puzzle4_RepairedWheel.fbx";
+        private const string FbxP4Props = "Assets/Models/COL_Puzzle4_WorkbenchProps.fbx";
+        private const string FbxAtmo = "Assets/Models/COL_Props_Atmosphere.fbx";
+        private const string FbxFather = "Assets/Models/Char_Father.fbx";
+        private const string FbxDaughter = "Assets/Models/Char_Daughter.fbx";
+
+        public static void BuildGameplayWorld(
+            Dictionary<string, Material> mats,
+            GameplayHUDController hudCtrl,
+            NoteOverlayController noteCtrl,
+            InventoryUIController invCtrl,
+            DialLockUIController dialCtrl,
+            PauseMenuController pauseCtrl)
+        {
+            var worldRoot = new GameObject("BunkerWorld").transform;
+
+            // Player spawn = Shot 9 Mother POV at f=960: (-0.45, 0.0, 2.65), Eye Y = 1.48, Facing North (Yaw=0, Pitch=+1.5 deg), 46 deg FOV
+            var playerGo = new GameObject("Player_Mother");
+            playerGo.transform.position = new Vector3(-0.45f, 0.0f, 2.65f);
+            var cc = playerGo.AddComponent<CharacterController>();
+            cc.height = 1.65f;
+            cc.radius = 0.28f;
+            cc.center = new Vector3(0f, 0.85f, 0f);
+            cc.stepOffset = 0.3f;
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.SetParent(playerGo.transform, false);
+            camGo.transform.localPosition = new Vector3(0f, 1.48f, 0f);
+            camGo.transform.localRotation = Quaternion.Euler(1.5f, 0f, 0f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 46f;
+            cam.nearClipPlane = 0.08f;
+            cam.farClipPlane = 80f;
+            camGo.AddComponent<AudioListener>();
+            var urpCam = camGo.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>();
+            urpCam.renderPostProcessing = true;
+
+            var inv = playerGo.AddComponent<PlayerInventory>();
+            var fpc = playerGo.AddComponent<FirstPersonController>();
+            fpc.ConfigureReferences(cam);
+            var interactor = playerGo.AddComponent<PlayerInteractor>();
+
+            var volGo = new GameObject("Global Volume");
+            var vol = volGo.AddComponent<Volume>();
+            vol.isGlobal = true;
+            vol.profile = BunkerAssetFactory.CreateVolumeProfile("BunkerGameplayProfile", false);
+
+            var halluGo = new GameObject("HallucinationController");
+            var hallu = halluGo.AddComponent<HallucinationController>();
+
+            interactor.Configure(fpc, inv, hudCtrl, invCtrl, noteCtrl, pauseCtrl, dialCtrl, hallu);
+
+            // =========================================================================
+            // ZONE 1 — ENTRY AIRLOCK & DRY ALCOVE (X: -3..+3, Z: 0..5, Y: 0)
+            // =========================================================================
+            var z1 = new GameObject("Zone1_EntryAirlock").transform;
+            z1.SetParent(worldRoot, false);
+
+            // Floors & Ceiling (seamless Z = -0.3 .. 5.3)
+            var z1fw = BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z1, new Vector3(-1f, -0.1f, 2.5f), Vector3.zero, mats["ConcreteWet"], true, "Z1_Floor_W");
+            z1fw.transform.localScale = new Vector3(1f, 1f, 1.4f);
+            var z1fe = BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z1, new Vector3(2.0f, -0.1f, 2.5f), Vector3.zero, mats["ConcreteWet"], true, "Z1_Floor_E");
+            z1fe.transform.localScale = new Vector3(1f, 1f, 1.4f);
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_Slab", z1, new Vector3(-1f, 3.55f, 2.5f), Vector3.zero, mats["ConcreteWet"], false, "Z1_Ceil_W").transform.localScale = new Vector3(1f, 1f, 1.4f);
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_Slab", z1, new Vector3(2.0f, 3.55f, 2.5f), Vector3.zero, mats["ConcreteWet"], false, "Z1_Ceil_E").transform.localScale = new Vector3(1f, 1f, 1.4f);
+
+            // Outer Perimeter Walls (X = -3, X = +3.2, Z = 0 South, Z = 5 North doorway)
+            PlaceColliderWall(z1, "Z1_Wall_West", new Vector3(-3.0f, 1.75f, 2.5f), new Vector3(0.35f, 3.5f, 5.2f), mats["ConcreteWet"]);
+            PlaceColliderWall(z1, "Z1_Wall_East", new Vector3(3.15f, 1.75f, 2.5f), new Vector3(0.35f, 3.5f, 5.2f), mats["ConcreteWet"]);
+            // South wall with blast door frame at X=0, Z=0
+            PlaceColliderWall(z1, "Z1_Wall_South_W", new Vector3(-2.0f, 1.75f, -0.05f), new Vector3(2.4f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z1, "Z1_Wall_South_E", new Vector3(2.0f, 1.75f, -0.05f), new Vector3(2.4f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            // North wall with Doorway A opening centered at X=-0.5, Z=5.0
+            PlaceColliderWall(z1, "Z1_Wall_North_W", new Vector3(-2.25f, 1.75f, 5.0f), new Vector3(2.0f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z1, "Z1_Wall_North_E", new Vector3(1.9f, 1.75f, 5.0f), new Vector3(3.3f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z1, "Z1_Wall_North_Hdr", new Vector3(-0.5f, 2.90f, 5.0f), new Vector3(1.6f, 1.25f, 0.35f), mats["ConcreteHazard"]);
+
+            // Alcove divider pillars matching Shot 9
+            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Pillar_Column", z1, new Vector3(1.05f, 0f, 0.95f), Vector3.zero, mats["ConcreteHazard"], true, "Z1_Pillar_S"), 0f);
+            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Pillar_Column", z1, new Vector3(1.05f, 0f, 4.10f), Vector3.zero, mats["ConcreteHazard"], true, "Z1_Pillar_N"), 0f);
+
+            // Sealed Outward Blast Door (South Wall behind Mother)
+            var blastFrame = BunkerAssetFactory.SpawnSubMesh(FbxBlast, "BlastDoor_Frame", z1, new Vector3(0f, 0f, 0.0f), Vector3.zero, mats["KitFrame"], true, "Z1_BlastDoor_Frame");
+            BunkerAssetFactory.PlaceBottomAt(blastFrame, 0f);
+            var blastLeaf = BunkerAssetFactory.SpawnSubMesh(FbxBlast, "BlastDoor_Leaf", z1, new Vector3(0f, 0f, 0.06f), Vector3.zero, mats["KitDoor"], true, "Z1_BlastDoor_Leaf");
+            BunkerAssetFactory.PlaceBottomAt(blastLeaf, 0.03f);
+            var blastGasket = BunkerAssetFactory.SpawnSubMesh(FbxBlast, "BlastDoor_RubberGasket", z1, new Vector3(0f, 0f, 0.04f), Vector3.zero, mats["RubberBlack"], false, "Z1_BlastDoor_Gasket");
+            BunkerAssetFactory.PlaceBottomAt(blastGasket, 0.02f);
+            var blastWheel = BunkerAssetFactory.SpawnSubMesh(FbxBlast, "BlastDoor_Wheel", z1, new Vector3(0f, 0f, 0.14f), Vector3.zero, mats["KitWheel"], false, "Z1_BlastDoor_Wheel");
+            BunkerAssetFactory.AlignCenterXYTo(blastWheel, blastLeaf);
+            var seepage = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            seepage.name = "Door_WaterSeepage";
+            seepage.transform.SetParent(z1, false);
+            seepage.transform.localPosition = new Vector3(0f, 0.015f, 0.42f);
+            seepage.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            seepage.transform.localScale = new Vector3(1.3f, 0.8f, 1f);
+            seepage.GetComponent<Renderer>().sharedMaterial = mats["WaterFlood"];
+            var blastDlg = blastLeaf.AddComponent<DialogueInteractable>();
+            blastDlg.Configure(
+                "Inspect Sealed Blast Door",
+                new[] { "Water pressure outside has pinned the blast door tight against the gasket. It won't budge — we need another way out." },
+                "water_groan");
+
+            // Bulkhead Door A (North Wall, ahead of Shot 9 Mother POV)
+            var doorAFrame = BunkerAssetFactory.SpawnSubMesh(FbxBulkhead, "BulkheadDoor_Frame", z1, new Vector3(-0.50f, 0f, 4.92f), Vector3.zero, mats["SteelDark"], false, "DoorA_Frame");
+            BunkerAssetFactory.PlaceBottomAt(doorAFrame, 0f);
+            var doorAHinge = new GameObject("DoorA_Hinge").transform;
+            doorAHinge.SetParent(z1, false);
+            doorAHinge.localPosition = new Vector3(-1.10f, 0f, 4.92f);
+            var doorALeaf = BunkerAssetFactory.SpawnSubMesh(FbxBulkhead, "BulkheadDoor_Leaf", doorAHinge, Vector3.zero, Vector3.zero, mats["KitDoor"], true, "DoorA_Leaf");
+            doorALeaf.transform.localScale = new Vector3(1.06f, 1.06f, 1f);
+            BunkerAssetFactory.PlaceBottomAt(doorALeaf, 0.02f);
+            BunkerAssetFactory.AlignCenterXYTo(doorALeaf, doorAFrame);
+            var doorABlocker = doorALeaf.GetComponentInChildren<Collider>();
+            var doorALedObj = BunkerAssetFactory.SpawnSubMesh(FbxBulkhead, "BulkheadDoor_StatusLED", z1, new Vector3(-0.50f, 2.25f, 4.74f), Vector3.zero, mats["RedLED"], false, "DoorA_LED");
+            var doorALedLight = CreatePointLight(z1, "Light_DoorA_LED", new Vector3(-0.50f, 2.25f, 4.65f), RetroPalette.AccentAlert, 2.4f, 4.0f);
+
+            // Overhead Bulkhead Lights (Shot 9 flickering lighting)
+            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Base", z1, new Vector3(-0.20f, 3.40f, 1.55f), new Vector3(90f, 0f, 0f), mats["KitLightBase"], false, "Z1_Light_Airlock");
+            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Glass", z1, new Vector3(-0.20f, 3.36f, 1.55f), new Vector3(90f, 0f, 0f), mats["KitLightGlass"], false, "Z1_Light_Airlock_Glass");
+            var lgtAirlock = CreatePointLight(z1, "Light_Int_Airlock", new Vector3(-0.20f, 3.15f, 1.55f), RetroPalette.FluorescentSick, 7.5f, 9.0f);
+
+            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Base", z1, new Vector3(0.65f, 3.40f, 3.35f), new Vector3(90f, 0f, 0f), mats["KitLightBase"], false, "Z1_Light_North");
+            BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Glass", z1, new Vector3(0.65f, 3.36f, 3.35f), new Vector3(90f, 0f, 0f), mats["KitLightGlass"], false, "Z1_Light_North_Glass");
+            var lgtNorth = CreatePointLight(z1, "Light_Int_North", new Vector3(0.65f, 3.15f, 3.35f), RetroPalette.FluorescentSick, 6.5f, 8.5f);
+
+            // West Wall: Supply Shelf + Red Fuse + Power Notice + Auxiliary Fuse Box
+            var shelf = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_SupplyShelf", z1, new Vector3(-2.55f, 0f, 1.55f), new Vector3(0f, 90f, 0f), mats["SteelDark"], true, "Z1_SupplyShelf");
+            BunkerAssetFactory.PlaceBottomAt(shelf, 0f);
+            var redFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Red", z1, new Vector3(-2.46f, 0.96f, 1.65f), new Vector3(90f, 0f, 25f), mats["SteelRed"], true, "Pickup_RedFuse");
+            redFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.RedFuse);
+
+            var noticeObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", z1, new Vector3(-2.79f, 1.48f, 4.10f), new Vector3(0f, -90f, 0f), mats["SignNotice"], true, "Z1_PowerNotice");
+            noticeObj.AddComponent<ReadableNoteInteractable>().Configure(
+                "Inspect Emergency Power Notice",
+                "EMERGENCY POWER NOTICE",
+                "AUXILIARY LOCK OVERRIDE\n\nMatch each cartridge fuse band to its painted conduit socket (BLUE / RED / YELLOW), then pull the Master Breaker Lever to unlock Bulkhead Door A.",
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_PowerNotice.png"));
+
+            var fuseBody = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_FuseBox_Body", z1, new Vector3(-2.76f, 1.15f, 3.10f), new Vector3(0f, -90f, 0f), mats["SteelOlive"], true, "Z1_FuseBox");
+            BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_FuseBox_Door", fuseBody.transform, new Vector3(-0.34f, 0f, 0.25f), new Vector3(0f, -65f, 0f), mats["SteelDark"], false, "Z1_FuseBox_Door");
+            BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Blue", fuseBody.transform, new Vector3(-0.14f, 0.16f, 0.08f), Vector3.zero, mats["PipeBlue"], false, "Slot_BlueFuse");
+            var visRedFuse = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Red", fuseBody.transform, new Vector3(0.0f, 0.16f, 0.08f), Vector3.zero, mats["SteelRed"], false, "Slot_RedFuse");
+            var visYelFuse = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Yellow", fuseBody.transform, new Vector3(0.14f, 0.16f, 0.08f), Vector3.zero, mats["PipeYellow"], false, "Slot_YellowFuse");
+            var leverObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_BreakerLever", fuseBody.transform, new Vector3(0.24f, -0.10f, 0.12f), new Vector3(35f, 0f, 0f), mats["SteelRed"], false, "Fuse_BreakerLever");
+
+            // East Dry Alcove (Shot 9 exact tableau!): Father + Leg Bandage + Kneeling Daughter + Props + Yellow Fuse
+            var father = BunkerAssetFactory.SpawnWholeFbx(FbxFather, z1, new Vector3(2.60f, 0f, 2.58f), new Vector3(0f, -90f, 0f), mats["CharFather"], "Alcove_Father");
+            foreach (var r in father.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name.Contains("Bandage")) r.sharedMaterial = mats["BandageCloth"];
+            }
+            PoseCharacterSeated(father.transform);
+            father.AddComponent<BoxCollider>().size = new Vector3(0.85f, 1.15f, 0.85f);
+            father.AddComponent<DialogueInteractable>().Configure(
+                "Talk to Father",
+                new[] {
+                    "Father: \"My ankle's pinned bad, hon... don't wait on me. Get that inner bulkhead powered.\"",
+                    "Father: \"Take the flashlight beam if you need—we're dry right here.\""
+                });
+
+            var daughter = BunkerAssetFactory.SpawnWholeFbx(FbxDaughter, z1, new Vector3(1.98f, 0f, 3.12f), new Vector3(0f, 130f, 0f), mats["CharDaughter"], "Alcove_Daughter");
+            PoseCharacterKneeling(daughter.transform);
+            daughter.AddComponent<BoxCollider>().size = new Vector3(0.70f, 1.0f, 0.70f);
+            daughter.AddComponent<DialogueInteractable>().Configure(
+                "Check on Daughter",
+                new[] {
+                    "Daughter: \"I got the bandage wrapped tight, Mom! Look for fuses to open that big door.\"",
+                    "Daughter: \"I'll stay right here with Dad.\""
+                });
+
+            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_BandageRoll", z1, new Vector3(2.02f, 0f, 2.52f), Vector3.zero, mats["BandageCloth"], false, "Alcove_BandageRoll"), 0.0f);
+            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_FirstAidKit", z1, new Vector3(1.66f, 0f, 2.94f), new Vector3(0f, 25f, 0f), mats["FirstAid"], false, "Alcove_FirstAidKit"), 0.0f);
+            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_PocketFlashlight", z1, new Vector3(1.48f, 0f, 2.12f), new Vector3(0f, 65f, 0f), mats["SteelDark"], false, "Alcove_Flashlight"), 0.0f);
+            CreatePointLight(z1, "Light_Alcove_Flashlight", new Vector3(1.85f, 0.55f, 2.45f), new Color(1.0f, 0.85f, 0.62f, 1f), 5.0f, 5.5f);
+
+            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_StorageCrate", z1, new Vector3(2.35f, 0f, 0.78f), Vector3.zero, mats["SteelOlive"], true, "Alcove_SupplyCrate"), 0.0f);
+            var yellowFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Yellow", z1, new Vector3(1.72f, 0.05f, 1.02f), new Vector3(90f, 35f, 0f), mats["PipeYellow"], true, "Pickup_YellowFuse");
+            BunkerAssetFactory.PlaceBottomAt(yellowFuseObj, 0.0f);
+            yellowFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.YellowFuse);
+
+            // =========================================================================
+            // ZONE 2 — PUMP & FILTRATION CHAMBER (X: -3..+3, Z: 5..11.5, Y: 0)
+            // =========================================================================
+            var z2 = new GameObject("Zone2_PumpChamber").transform;
+            z2.SetParent(worldRoot, false);
+
+            // Dark sump pit floor underneath Zone 2 grates so no sky void peeks through grates
+            PlaceColliderWall(z2, "Z2_SumpBottom", new Vector3(0f, -0.95f, 8.8f), new Vector3(6.8f, 0.25f, 8.4f), mats["ConcreteWet"]);
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z2, new Vector3(-1f, -0.05f, 7.0f), Vector3.zero, mats["SteelGrate"], true, "Z2_Grate_W");
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z2, new Vector3(1.5f, -0.05f, 7.0f), Vector3.zero, mats["SteelGrate"], true, "Z2_Grate_E");
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z2, new Vector3(-0.5f, -0.1f, 10.6f), Vector3.zero, mats["ConcreteWet"], true, "Z2_Floor_Ladder");
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_Slab", z2, new Vector3(-1f, 3.55f, 7.2f), Vector3.zero, mats["ConcreteWet"], false, "Z2_Ceil_1");
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_Slab", z2, new Vector3(1.5f, 3.55f, 7.2f), Vector3.zero, mats["ConcreteWet"], false, "Z2_Ceil_2");
+
+            PlaceColliderWall(z2, "Z2_Wall_West", new Vector3(-3.0f, 1.75f, 9.0f), new Vector3(0.35f, 3.5f, 8.2f), mats["ConcreteWet"]);
+            PlaceColliderWall(z2, "Z2_Wall_East", new Vector3(3.15f, 1.75f, 9.0f), new Vector3(0.35f, 3.5f, 8.2f), mats["ConcreteWet"]);
+            PlaceColliderWall(z2, "Z2_Wall_North", new Vector3(0.0f, 1.75f, 13.0f), new Vector3(6.5f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z2, "Z2_Wall_DoorB_W", new Vector3(-2.1f, 1.75f, 10.8f), new Vector3(2.0f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z2, "Z2_Wall_DoorB_E", new Vector3(1.8f, 1.75f, 10.8f), new Vector3(3.0f, 3.5f, 0.35f), mats["ConcreteWet"]);
+
+            var z2LightObj = CreatePointLight(z2, "Light_Zone2_Pump", new Vector3(0f, 3.1f, 7.8f), RetroPalette.FluorescentSick, 7.0f, 11.0f).gameObject;
+            z2LightObj.SetActive(false);
+
+            // 3-Valve Pressure Manifold on West Wall
+            BunkerAssetFactory.SpawnSubMesh(FbxP2, "Puzzle2_ManifoldPipes", z2, new Vector3(-2.68f, 1.45f, 8.0f), new Vector3(0f, -90f, 0f), mats["SteelDark"], false, "Z2_ManifoldPipes");
+            var manifold = new GameObject("ValveManifoldController").AddComponent<ValveManifoldController>();
+            manifold.transform.SetParent(z2, false);
+
+            var valves = new SteamValveInteractable[3];
+            string[] vNames = { "Valve A", "Valve B", "Valve C" };
+            int[] initSteps = { 0, 2, 0 };
+            for (int i = 0; i < 3; i++)
+            {
+                float zOff = 7.1f + i * 0.9f;
+                BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeBody_{(char)('A' + i)}", z2, new Vector3(-2.74f, 1.90f, zOff), new Vector3(0f, -90f, 0f), mats["SteelDark"], false);
+                BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeDial_{(char)('A' + i)}", z2, new Vector3(-2.69f, 1.90f, zOff), new Vector3(0f, -90f, 0f), mats["SignGauge"], false);
+                var needle = BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeNeedle_{(char)('A' + i)}", z2, new Vector3(-2.68f, 1.90f, zOff), new Vector3(0f, -90f, 0f), mats["SteelRed"], false);
+                var wheel = BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_ValveWheel_{(char)('A' + i)}", z2, new Vector3(-2.55f, 1.32f, zOff), new Vector3(0f, -90f, 0f), mats["SteelRed"], true);
+                var sv = wheel.AddComponent<SteamValveInteractable>();
+                sv.Configure(manifold, vNames[i], wheel.transform, needle.transform, initSteps[i]);
+                valves[i] = sv;
+            }
+
+            // Door B + Steam Barrier
+            var doorBFrame = BunkerAssetFactory.SpawnSubMesh(FbxBulkhead, "BulkheadDoor_Frame", z2, new Vector3(-0.50f, 0f, 10.80f), Vector3.zero, mats["SteelDark"], false, "DoorB_Frame");
+            BunkerAssetFactory.PlaceBottomAt(doorBFrame, 0f);
+            var doorBHinge = new GameObject("DoorB_Hinge").transform;
+            doorBHinge.SetParent(z2, false);
+            doorBHinge.localPosition = new Vector3(-1.10f, 0f, 10.80f);
+            var doorBLeaf = BunkerAssetFactory.SpawnSubMesh(FbxBulkhead, "BulkheadDoor_Leaf", doorBHinge, Vector3.zero, Vector3.zero, mats["KitDoor"], true, "DoorB_Leaf");
+            doorBLeaf.transform.localScale = new Vector3(1.06f, 1.06f, 1f);
+            BunkerAssetFactory.PlaceBottomAt(doorBLeaf, 0.02f);
+            BunkerAssetFactory.AlignCenterXYTo(doorBLeaf, doorBFrame);
+            var doorBCol = doorBLeaf.GetComponentInChildren<Collider>();
+
+            var steamVis = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            steamVis.name = "SteamJet_Barrier";
+            steamVis.transform.SetParent(z2, false);
+            steamVis.transform.localPosition = new Vector3(-0.50f, 1.35f, 10.35f);
+            steamVis.transform.localScale = new Vector3(0.45f, 1.35f, 0.45f);
+            steamVis.GetComponent<Renderer>().sharedMaterial = mats["SteamJet"];
+            var steamCol = steamVis.GetComponent<Collider>();
+            steamVis.AddComponent<DialogueInteractable>().Configure("Inspect Scalding Steam Jet", new[] { "Scalding steam vents across Maintenance Door B. Turn all 3 Manifold Valves to GREEN to vent the line." });
+
+            manifold.Configure(valves, steamVis, steamCol, doorBHinge, doorBCol);
+
+            // 5m Aluminum Ladder in shaft beyond Door B (climbing up to Zone 3 Mezzanine at Y = +3.5)
+            var ladderObj = BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_5m", z2, new Vector3(-0.50f, 0f, 12.60f), Vector3.zero, mats["KitLadder"], true, "Z2_Ladder5m");
+            BunkerAssetFactory.PlaceBottomAt(ladderObj, 0f);
+            ladderObj.AddComponent<LadderInteractable>().Configure("Climb 5m Ladder to Upper Mezzanine", new Vector3(-0.50f, 3.65f, 10.2f), 180f, 1.4f);
+
+            // Daughter silhouette hallucination at top of ladder (Level 2)
+            var silhouette = BunkerAssetFactory.SpawnSubMesh(FbxDaughter, "Char_Daughter", z2, new Vector3(-0.50f, 3.6f, 10.9f), new Vector3(0f, 180f, 0f), mats["Silhouette"], false, "Daughter_Silhouette");
+
+            // Connect Puzzle 1 FuseBox now that DoorA + Z2 lights exist
+            var fuseComp = fuseBody.AddComponent<FuseBoxInteractable>();
+            fuseComp.Configure(visRedFuse, visYelFuse, leverObj.transform, doorAHinge, doorABlocker, doorALedObj.GetComponentInChildren<Renderer>(), doorALedLight, new[] { z2LightObj });
+
+            // =========================================================================
+            // ZONE 3 — UPPER MAINTENANCE MEZZANINE (X: -3..+3, Z: 5..11.5, Y: 3.5)
+            // =========================================================================
+            var z3 = new GameObject("Zone3_Mezzanine").transform;
+            z3.SetParent(worldRoot, false);
+
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z3, new Vector3(-1f, 3.50f, 7.0f), Vector3.zero, mats["SteelGrate"], true, "Z3_Grate_W");
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z3, new Vector3(1.2f, 3.50f, 7.0f), Vector3.zero, mats["ConcreteWet"], true, "Z3_Floor_E");
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Tile", z3, new Vector3(-0.5f, 3.50f, 10.4f), Vector3.zero, mats["ConcreteWet"], true, "Z3_Floor_Landing");
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_Slab", z3, new Vector3(0f, 7.05f, 8.0f), Vector3.zero, mats["ConcreteWet"], false, "Z3_Ceil");
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Catwalk_Railing", z3, new Vector3(0f, 4.10f, 5.15f), Vector3.zero, mats["SteelDark"], true, "Z3_Railing_S");
+
+            PlaceColliderWall(z3, "Z3_Wall_West", new Vector3(-3.0f, 5.25f, 8.2f), new Vector3(0.35f, 3.5f, 6.8f), mats["ConcreteWet"]);
+            PlaceColliderWall(z3, "Z3_Wall_North", new Vector3(0.0f, 5.25f, 11.4f), new Vector3(6.2f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z3, "Z3_Wall_South", new Vector3(0.0f, 5.25f, 5.0f), new Vector3(6.2f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z3, "Z3_Wall_East_S", new Vector3(3.05f, 5.25f, 6.0f), new Vector3(0.35f, 3.5f, 2.2f), mats["ConcreteWet"]);
+            PlaceColliderWall(z3, "Z3_Wall_East_N", new Vector3(3.05f, 5.25f, 10.2f), new Vector3(0.35f, 3.5f, 2.4f), mats["ConcreteWet"]);
+            CreatePointLight(z3, "Light_Zone3", new Vector3(0f, 6.6f, 8.2f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
+
+            // North Wall Colored Pipes + Stencil Numbers 4, 1, 7
+            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ColoredPipes", z3, new Vector3(0f, 5.45f, 11.10f), Vector3.zero, mats["PipeBlue"], false, "Z3_ColoredPipes");
+            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_4", z3, new Vector3(-1.1f, 4.75f, 11.15f), Vector3.zero, mats["Stencil4"], false, "Z3_Stencil_4");
+            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_1", z3, new Vector3(0.0f, 4.75f, 11.15f), Vector3.zero, mats["Stencil1"], false, "Z3_Stencil_1");
+            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_7", z3, new Vector3(1.1f, 4.75f, 11.15f), Vector3.zero, mats["Stencil7"], false, "Z3_Stencil_7");
+
+            // Maintenance Desk + Readable Clipboard Note
+            var desk = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_MaintenanceDesk", z3, new Vector3(1.75f, 3.5f, 9.85f), new Vector3(0f, 180f, 0f), mats["SteelOlive"], true, "Z3_Desk");
+            BunkerAssetFactory.PlaceBottomAt(desk, 3.5f);
+            var clipObj = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ClipboardNote", z3, new Vector3(1.75f, 4.35f, 9.75f), new Vector3(-90f, 15f, 0f), mats["SignClipboard"], true, "Z3_Clipboard");
+            clipObj.AddComponent<ReadableNoteInteractable>().Configure(
+                "Read Maintenance Clipboard",
+                "MEZZANINE SECURITY GATE NOTE",
+                "HATCH CAGE COMBINATION LOCK\n\nRead the painted cooling pipe numbers along the North wall in order:\n\nRED  ->  YELLOW  ->  BLUE",
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_ClipboardNote.png"));
+
+            // Security Gate C + 3-Wheel Combination Lock on East Partition (X = 3.05, Z = 8.0)
+            var gateObj = BunkerAssetFactory.SpawnSubMesh(FbxGate, "SecurityGate_Mesh", z3, new Vector3(3.05f, 3.5f, 8.0f), new Vector3(0f, 90f, 0f), mats["WireMesh"], true, "SecurityGate_C");
+            BunkerAssetFactory.PlaceBottomAt(gateObj, 3.5f);
+            var gateCol = gateObj.GetComponentInChildren<Collider>();
+            var lockBody = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_LockBody", z3, new Vector3(2.90f, 4.85f, 8.0f), new Vector3(0f, -90f, 0f), mats["SteelDark"], true, "DialLock_Padlock");
+            var d0 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_0", lockBody.transform, new Vector3(-0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
+            var d1 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_1", lockBody.transform, new Vector3(0.0f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
+            var d2 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_2", lockBody.transform, new Vector3(0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
+
+            var lockFocus = new GameObject("DialLockFocusAnchor").transform;
+            lockFocus.SetParent(z3, false);
+            lockFocus.localPosition = new Vector3(2.25f, 4.90f, 8.0f);
+            lockFocus.localRotation = Quaternion.Euler(5f, 90f, 0f);
+
+            var dialLock = lockBody.AddComponent<DialLockInteractable>();
+            dialLock.Configure(lockFocus, gateObj.transform, gateCol, lockBody);
+            dialCtrl.RegisterDrumMeshes(new[] { d0.transform, d1.transform, d2.transform });
+
+            // =========================================================================
+            // ZONE 4 — UPPER ESCAPE HATCH CHAMBER (X: 3.1..8.5, Z: 5..11.4, Y: 3.5)
+            // =========================================================================
+            var z4 = new GameObject("Zone4_EscapeHatchChamber").transform;
+            z4.SetParent(worldRoot, false);
+
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Floor_Grate", z4, new Vector3(5.8f, 3.50f, 8.2f), Vector3.zero, mats["SteelGrate"], true, "Z4_FloorGrate").transform.localScale = new Vector3(1.5f, 1f, 1.7f);
+            BunkerAssetFactory.SpawnSubMesh(FbxModular, "Bunker_Ceiling_HatchCut", z4, new Vector3(5.8f, 7.05f, 8.2f), Vector3.zero, mats["ConcreteWet"], false, "Z4_Ceiling_HatchCut").transform.localScale = new Vector3(1.5f, 1f, 1.7f);
+
+            PlaceColliderWall(z4, "Z4_Wall_East", new Vector3(8.5f, 5.25f, 8.2f), new Vector3(0.35f, 3.5f, 6.8f), mats["ConcreteWet"]);
+            PlaceColliderWall(z4, "Z4_Wall_North", new Vector3(5.8f, 5.25f, 11.4f), new Vector3(5.6f, 3.5f, 0.35f), mats["ConcreteWet"]);
+            PlaceColliderWall(z4, "Z4_Wall_South", new Vector3(5.8f, 5.25f, 5.0f), new Vector3(5.6f, 3.5f, 0.35f), mats["ConcreteWet"]);
+
+            var z4AlertLight = CreatePointLight(z4, "Light_Zone4_Alert", new Vector3(5.6f, 6.6f, 8.0f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
+            var redAlertLight = CreatePointLight(z4, "Light_Zone4_RedPulse", new Vector3(5.6f, 6.3f, 8.0f), RetroPalette.AccentAlert, 0f, 9.0f);
+
+            // Overhead Watertight Hatch + Short Stub Ladder
+            BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_CoamingFrame", z4, new Vector3(5.6f, 6.90f, 8.0f), Vector3.zero, mats["KitFrame"], false, "Z4_HatchCoaming");
+            var hatchLid = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_Lid", z4, new Vector3(5.6f, 6.95f, 8.0f), Vector3.zero, mats["KitDoor"], false, "Z4_HatchLid");
+            var spindle = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_BareSpindle", z4, new Vector3(5.6f, 6.80f, 8.0f), Vector3.zero, mats["SteelDark"], true, "Z4_HatchSpindle");
+            var repairedWheelVis = BunkerAssetFactory.SpawnSubMesh(FbxP4Repaired, "Puzzle4_RepairedWheel", z4, new Vector3(5.6f, 6.72f, 8.0f), new Vector3(90f, 0f, 0f), mats["KitWheel"], false, "Z4_MountedWheel");
+            var hatchComp = spindle.AddComponent<EscapeHatchInteractable>();
+            hatchComp.Configure(repairedWheelVis, hatchLid.transform);
+
+            // Hatch instruction plaque + stub ladder beneath hatch (clickable from ground too so player never misses spindle)
+            var stubLadder = BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_HatchStub", z4, new Vector3(5.6f, 3.5f, 8.35f), Vector3.zero, mats["KitLadder"], true, "Z4_HatchLadder");
+            BunkerAssetFactory.PlaceBottomAt(stubLadder, 3.5f);
+            var plaque = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_HatchInstructionPlaque", z4, new Vector3(6.4f, 5.10f, 8.5f), new Vector3(0f, -90f, 0f), mats["SignPlaque"], true, "Z4_HatchPlaque");
+            plaque.AddComponent<ReadableNoteInteractable>().Configure(
+                "Read Hatch Override Plaque",
+                "OVERHEAD HATCH MANUAL OVERRIDE",
+                "SPINDLE WHEEL DETACHED\n\nCombine [Detached Handwheel] + [Steel Locking Pin] on the Maintenance Workbench (or [TAB] Inventory), then mount onto the ceiling hatch spindle.",
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_HatchPlaque.png"));
+
+            // Also place an easy-reach hatch trigger collider at eye height on the stub ladder so pressing E either at ladder or ceiling spindle works cleanly
+            var reachCol = stubLadder.AddComponent<BoxCollider>();
+            reachCol.isTrigger = true;
+            reachCol.size = new Vector3(1.1f, 2.2f, 1.0f);
+            var hatchProxy = stubLadder.AddComponent<EscapeHatchInteractable>();
+            hatchProxy.Configure(repairedWheelVis, hatchLid.transform);
+
+            // NE Corner Storage Crate hiding Item A: Detached Hatch Handwheel
+            var cornerCrate = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_StorageCrate", z4, new Vector3(7.55f, 3.5f, 10.35f), new Vector3(0f, 22f, 0f), mats["SteelOlive"], true, "Z4_CornerCrate");
+            BunkerAssetFactory.PlaceBottomAt(cornerCrate, 3.5f);
+            var handwheelObj = BunkerAssetFactory.SpawnSubMesh(FbxP4A, "Puzzle4_DetachedWheel", z4, new Vector3(8.05f, 3.5f, 9.65f), new Vector3(0f, -35f, 12f), mats["SteelRed"], true, "Pickup_DetachedWheel");
+            BunkerAssetFactory.PlaceBottomAt(handwheelObj, 3.5f);
+            handwheelObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.DetachedHandwheel);
+
+            // South Wall Workbench + Mounted Red Wall Toolbox hiding Item B: Steel Locking Pin
+            var wbObj = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_Workbench", z4, new Vector3(5.80f, 3.5f, 5.70f), Vector3.zero, mats["WoodWorkbench"], true, "Z4_Workbench");
+            BunkerAssetFactory.PlaceBottomAt(wbObj, 3.5f);
+            BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WorkbenchMat", z4, new Vector3(5.80f, 4.38f, 5.70f), new Vector3(-90f, 0f, 0f), mats["SignWorkbenchMat"], false, "Z4_WorkbenchMat");
+            wbObj.AddComponent<WorkbenchInteractable>();
+
+            var tbBody = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WallToolbox_Body", z4, new Vector3(7.45f, 4.95f, 5.25f), Vector3.zero, mats["SteelRed"], true, "Z4_WallToolbox");
+            var tbLid = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WallToolbox_Lid", tbBody.transform, new Vector3(0f, 0.14f, 0.10f), Vector3.zero, mats["SteelRed"], false, "Z4_ToolboxLid");
+            var pinObj = BunkerAssetFactory.SpawnSubMesh(FbxP4B, "Puzzle4_LockingPin", tbBody.transform, new Vector3(0f, 0.02f, 0.14f), new Vector3(0f, 20f, 0f), mats["SteelDark"], true, "Pickup_LockingPin");
+            pinObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.LockingPin);
+            var tbComp = tbBody.AddComponent<ToolboxInteractable>();
+            tbComp.Configure(tbLid.transform, tbBody.GetComponentInChildren<Collider>(), pinObj);
+
+            // Rising Floodwater Plane spanning Zone 2/4
+            var waterPlane = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            waterPlane.name = "RisingFloodWater";
+            waterPlane.transform.SetParent(worldRoot, false);
+            waterPlane.transform.position = new Vector3(2.5f, -1.6f, 8.2f);
+            waterPlane.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            waterPlane.transform.localScale = new Vector3(14f, 12f, 1f);
+            Object.DestroyImmediate(waterPlane.GetComponent<Collider>());
+            waterPlane.GetComponent<Renderer>().sharedMaterial = mats["WaterFlood"];
+
+            hallu.Configure(vol, silhouette, waterPlane.transform, new[] { z4AlertLight, redAlertLight }, cam);
+
+            // Zone Bootstrap (Shot 9 -> Zone 1 arrival fade + ambience + subtitle + flicker)
+            var bootGo = new GameObject("BunkerZoneBootstrap");
+            var boot = bootGo.AddComponent<BunkerZoneBootstrap>();
+            boot.Configure(
+                fpc,
+                interactor,
+                hudCtrl,
+                new[] { lgtAirlock, lgtNorth },
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/06_water_pressure_groan.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/07_fluorescent_hum_alcove.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/05_blastdoor_slam_impact.wav"),
+                AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/04_footsteps_sprint.wav"));
+        }
+
+        private static void PlaceColliderWall(Transform parent, string name, Vector3 pos, Vector3 size, Material mat)
+        {
+            var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.name = name;
+            wall.transform.SetParent(parent, false);
+            wall.transform.localPosition = pos;
+            wall.transform.localScale = size;
+            wall.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        private static Light CreatePointLight(Transform parent, string name, Vector3 pos, Color col, float intensity, float range)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var lgt = go.AddComponent<Light>();
+            lgt.type = LightType.Point;
+            lgt.color = col;
+            lgt.intensity = intensity;
+            lgt.range = range;
+            return lgt;
+        }
+
+        private static void PoseCharacterSeated(Transform root)
+        {
+            Transform hips = BunkerAssetFactory.FindDeepChild(root, "Hips");
+            if (hips != null) hips.position += Vector3.down * 0.72f;
+
+            Vector3 f = root.forward;
+            Vector3 u = Vector3.up;
+            Vector3 d = Vector3.down;
+            BunkerAssetFactory.PoseCharacterArmsDown(root);
+            BunkerAssetFactory.PointBoneDir(root, "Spine", "Chest", (u * 0.92f - f * 0.35f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "UpperLeg.L", "LowerLeg.L", (f * 0.96f + u * 0.14f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "LowerLeg.L", "Foot.L", (f * 0.45f + d * 0.89f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "UpperLeg.R", "LowerLeg.R", (f * 0.98f + u * 0.08f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "LowerLeg.R", "Foot.R", (f * 0.88f + d * 0.47f).normalized);
+        }
+
+        private static void PoseCharacterKneeling(Transform root)
+        {
+            Transform hips = BunkerAssetFactory.FindDeepChild(root, "Hips");
+            if (hips != null) hips.position += Vector3.down * 0.34f;
+
+            Vector3 f = root.forward;
+            Vector3 u = Vector3.up;
+            Vector3 d = Vector3.down;
+            Vector3 r = root.right;
+            BunkerAssetFactory.PointBoneDir(root, "Spine", "Chest", (u * 0.90f + f * 0.40f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "UpperLeg.L", "LowerLeg.L", (f * 0.72f + d * 0.69f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "LowerLeg.L", "Foot.L", (-f * 0.85f + d * 0.52f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "UpperLeg.R", "LowerLeg.R", (f * 0.82f + d * 0.57f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "LowerLeg.R", "Foot.R", (-f * 0.85f + d * 0.52f).normalized);
+            // Reaching forward gently as if tending the bandage
+            BunkerAssetFactory.PointBoneDir(root, "UpperArm.L", "LowerArm.L", (d * 0.60f + f * 0.75f - r * 0.15f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "LowerArm.L", "Hand.L", (d * 0.25f + f * 0.95f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "UpperArm.R", "LowerArm.R", (d * 0.60f + f * 0.75f + r * 0.15f).normalized);
+            BunkerAssetFactory.PointBoneDir(root, "LowerArm.R", "Hand.R", (d * 0.25f + f * 0.95f).normalized);
+        }
+    }
+}

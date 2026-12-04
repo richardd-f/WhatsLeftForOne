@@ -1,0 +1,722 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using BunkerEscape.Core;
+using BunkerEscape.UI;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace BunkerEscape.Editor
+{
+    public static class BunkerAssetFactory
+    {
+        public static void EnsureDirectories()
+        {
+            string[] dirs =
+            {
+                "Assets/Materials",
+                "Assets/Settings",
+                "Assets/Scenes",
+                "Assets/UI/Sprites",
+                "Assets/UI/RenderTextures"
+            };
+            foreach (string d in dirs)
+            {
+                string full = Path.Combine(Directory.GetCurrentDirectory(), d);
+                if (!Directory.Exists(full)) Directory.CreateDirectory(full);
+            }
+            AssetDatabase.Refresh();
+        }
+
+        public static void ImportTmpEssentialsIfMissing()
+        {
+            if (!Directory.Exists("Assets/TextMesh Pro/Resources"))
+            {
+                TMPro.TMP_PackageResourceImporter.ImportResources(true, false, false);
+                AssetDatabase.Refresh();
+            }
+        }
+
+        public static Dictionary<string, Sprite> GenerateRetroSprites()
+        {
+            var sprites = new Dictionary<string, Sprite>();
+            EnsureSolidSprite("UI_Panel", 16, 16, Color.white, new Color(0.55f, 0.58f, 0.56f, 1f), sprites);
+            EnsureSolidSprite("UI_Flat", 8, 8, Color.white, Color.white, sprites);
+            EnsureDotSprite("UI_Dot", 16, sprites);
+            EnsureRingSprite("UI_Ring", 64, 5, sprites);
+
+            // Distinct pixelated inventory item icons (24x24)
+            EnsureFuseIcon("Icon_RedFuse", new Color(0.84f, 0.22f, 0.18f, 1f), sprites);
+            EnsureFuseIcon("Icon_YellowFuse", new Color(0.88f, 0.69f, 0.18f, 1f), sprites);
+            EnsureWheelIcon("Icon_Handwheel", new Color(0.75f, 0.28f, 0.20f, 1f), false, sprites);
+            EnsurePinIcon("Icon_LockingPin", sprites);
+            EnsureWheelIcon("Icon_RepairedWheel", new Color(0.38f, 0.72f, 0.34f, 1f), true, sprites);
+
+            AssetDatabase.Refresh();
+            foreach (string key in new List<string>(sprites.Keys))
+            {
+                string path = $"Assets/UI/Sprites/{key}.png";
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                sprites[key] = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            }
+            return sprites;
+        }
+
+        private static void EnsureSolidSprite(string name, int w, int h, Color fill, Color border, Dictionary<string, Sprite> map)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool isEdge = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+                    tex.SetPixel(x, y, isEdge ? border : fill);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsureDotSprite(string name, int size, Dictionary<string, Sprite> map)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float c = (size - 1) * 0.5f;
+            float r = size * 0.42f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(c, c));
+                    tex.SetPixel(x, y, d <= r ? Color.white : Color.clear);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsureRingSprite(string name, int size, int thickness, Dictionary<string, Sprite> map)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float c = (size - 1) * 0.5f;
+            float outer = size * 0.46f;
+            float inner = outer - thickness;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(c, c));
+                    tex.SetPixel(x, y, (d <= outer && d >= inner) ? Color.white : Color.clear);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsureFuseIcon(string name, Color bandColor, Dictionary<string, Sprite> map)
+        {
+            int s = 24;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            Color brass = new Color(0.76f, 0.62f, 0.30f, 1f);
+            Color glass = new Color(0.84f, 0.87f, 0.84f, 1f);
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Color c = Color.clear;
+                    if (x >= 8 && x <= 15 && y >= 2 && y <= 21)
+                    {
+                        if (y <= 5 || y >= 18) c = brass;
+                        else if (y >= 10 && y <= 13) c = bandColor;
+                        else c = glass;
+                    }
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsureWheelIcon(string name, Color rimColor, bool withPin, Dictionary<string, Sprite> map)
+        {
+            int s = 24;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            float cx = 11.5f, cy = 11.5f;
+            Color steel = new Color(0.78f, 0.82f, 0.80f, 1f);
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(cx, cy));
+                    bool ring = d <= 10.2f && d >= 6.8f;
+                    bool spoke = (Mathf.Abs(x - cx) < 1.3f || Mathf.Abs(y - cy) < 1.3f) && d < 8f;
+                    Color c = (ring || spoke) ? rimColor : Color.clear;
+                    if (withPin && d <= 3.0f) c = steel;
+                    if (withPin && Mathf.Abs(y - cy) < 1.4f && x >= 7 && x <= 16) c = steel;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsurePinIcon(string name, Dictionary<string, Sprite> map)
+        {
+            int s = 24;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            Color steel = new Color(0.76f, 0.79f, 0.77f, 1f);
+            Color tag = RetroPalette.AccentOchre;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Color c = Color.clear;
+                    bool shaft = y >= 10 && y <= 13 && x >= 3 && x <= 19;
+                    bool tHead = x >= 17 && x <= 20 && y >= 6 && y <= 17;
+                    bool ring = x >= 4 && x <= 6 && y >= 7 && y <= 9;
+                    if (shaft || tHead) c = steel;
+                    else if (ring) c = tag;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void WritePng(string name, Texture2D tex, Dictionary<string, Sprite> map)
+        {
+            byte[] png = tex.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(tex);
+            File.WriteAllBytes($"Assets/UI/Sprites/{name}.png", png);
+            map[name] = null;
+        }
+
+        public static Dictionary<string, Material> CreateMaterials()
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit")
+                ?? GraphicsSettings.currentRenderPipeline?.defaultMaterial?.shader;
+            if (lit == null) throw new InvalidOperationException("URP Lit shader not found.");
+
+            var mats = new Dictionary<string, Material>();
+
+            mats["ConcreteWet"] = MakeTexMat(lit, "M_ConcreteWet", "Assets/Textures/Tex_Concrete_Wet_BaseColor.png", 0.1f, 0.25f);
+            mats["ConcreteHazard"] = MakeTexMat(lit, "M_ConcreteHazard", "Assets/Textures/Tex_Concrete_Hazard_BaseColor.png", 0.1f, 0.25f);
+            mats["SteelDark"] = MakeTexMat(lit, "M_SteelDark", "Assets/Textures/Tex_Steel_BunkerDark_BaseColor.png", 0.65f, 0.35f);
+            mats["SteelGrate"] = MakeTexMat(lit, "M_SteelGrate", "Assets/Textures/Tex_Steel_Grate_BaseColor.png", 0.75f, 0.4f);
+            mats["SteelOlive"] = MakeTexMat(lit, "M_SteelOlive", "Assets/Textures/Tex_Steel_PaintedOlive_BaseColor.png", 0.45f, 0.38f);
+            mats["SteelRed"] = MakeTexMat(lit, "M_SteelRed", "Assets/Textures/Tex_Steel_RedEnamel_BaseColor.png", 0.45f, 0.42f);
+            mats["PipeBlue"] = MakeTexMat(lit, "M_PipeBlue", "Assets/Textures/Tex_Steel_BluePipe_BaseColor.png", 0.4f, 0.4f);
+            mats["PipeYellow"] = MakeTexMat(lit, "M_PipeYellow", "Assets/Textures/Tex_Steel_YellowPipe_BaseColor.png", 0.4f, 0.4f);
+            mats["WoodWorkbench"] = MakeTexMat(lit, "M_WoodWorkbench", "Assets/Textures/Tex_Wood_Workbench_BaseColor.png", 0.05f, 0.3f);
+            mats["RubberBlack"] = MakeTexMat(lit, "M_RubberBlack", "Assets/Textures/Tex_Rubber_Black_BaseColor.png", 0f, 0.15f);
+            mats["WireMesh"] = MakeCutoutMat(lit, "M_WireMesh", "Assets/Textures/Tex_WireMesh_Gate_BaseColor.png");
+            mats["FirstAid"] = MakeTexMat(lit, "M_FirstAid", "Assets/Textures/Tex_FirstAid_White_BaseColor.png", 0.1f, 0.35f);
+            mats["BandageCloth"] = MakeTexMat(lit, "M_BandageCloth", "Assets/Textures/Tex_Bandage_Cloth_BaseColor.png", 0f, 0.1f);
+            mats["SignNotice"] = MakeTexMat(lit, "M_SignNotice", "Assets/Textures/Tex_Sign_PowerNotice.png", 0f, 0.2f);
+            mats["SignClipboard"] = MakeTexMat(lit, "M_SignClipboard", "Assets/Textures/Tex_Sign_ClipboardNote.png", 0f, 0.2f);
+            mats["SignPlaque"] = MakeTexMat(lit, "M_SignPlaque", "Assets/Textures/Tex_Sign_HatchPlaque.png", 0.5f, 0.3f);
+            mats["SignGauge"] = MakeTexMat(lit, "M_SignGauge", "Assets/Textures/Tex_Sign_PressureGauge.png", 0f, 0.3f);
+            mats["SignWorkbenchMat"] = MakeTexMat(lit, "M_SignWorkbenchMat", "Assets/Textures/Tex_Sign_WorkbenchMat.png", 0f, 0.2f);
+            mats["SignDial"] = MakeTexMat(lit, "M_SignDial", "Assets/Textures/Tex_Sign_DialDigits.png", 0.2f, 0.3f);
+            mats["Stencil1"] = MakeTexMat(lit, "M_Stencil1", "Assets/Textures/Tex_Sign_Stencil_1.png", 0f, 0.2f);
+            mats["Stencil4"] = MakeTexMat(lit, "M_Stencil4", "Assets/Textures/Tex_Sign_Stencil_4.png", 0f, 0.2f);
+            mats["Stencil7"] = MakeTexMat(lit, "M_Stencil7", "Assets/Textures/Tex_Sign_Stencil_7.png", 0f, 0.2f);
+            mats["CharFather"] = MakeTexMat(lit, "M_CharFather", "Assets/Textures/Tex_Char_Father.png", 0f, 0.22f);
+            mats["CharMother"] = MakeTexMat(lit, "M_CharMother", "Assets/Textures/Tex_Char_Mother.png", 0f, 0.22f);
+            mats["CharDaughter"] = MakeTexMat(lit, "M_CharDaughter", "Assets/Textures/Tex_Char_Daughter.png", 0f, 0.22f);
+            mats["MeadowTurf"] = MakeTexMat(lit, "M_MeadowTurf", "Assets/Textures/Tex_Meadow_Turf.png", 0f, 0.1f);
+            mats["MeadowBark"] = MakeTexMat(lit, "M_MeadowBark", "Assets/Textures/Tex_Meadow_Bark.png", 0f, 0.1f);
+            mats["MeadowCanopy"] = MakeTexMat(lit, "M_MeadowCanopy", "Assets/Textures/Tex_Meadow_Canopy.png", 0f, 0.15f);
+            mats["MeadowGrass"] = MakeCutoutMat(lit, "M_MeadowGrass", "Assets/Textures/Tex_Meadow_GrassBlade.png");
+            mats["MeadowFlower"] = MakeCutoutMat(lit, "M_MeadowFlower", "Assets/Textures/Tex_Meadow_Wildflower.png");
+
+            // HeroKit maps
+            mats["KitDoor"] = MakeTexMat(lit, "M_KitDoor", "Assets/Models/HeroKits/Bunker_Doors/Bunker_DoorPanel_BaseColor.png", 0.55f, 0.35f);
+            mats["KitFrame"] = MakeTexMat(lit, "M_KitFrame", "Assets/Models/HeroKits/Bunker_Doors/Bunker_Frame_BaseColor.png", 0.55f, 0.35f);
+            mats["KitWheel"] = MakeTexMat(lit, "M_KitWheel", "Assets/Models/HeroKits/Bunker_Doors/Bunker_Wheel_BaseColor.png", 0.65f, 0.40f);
+            mats["KitLadder"] = MakeTexMat(lit, "M_KitLadder", "Assets/Models/HeroKits/Ladder/Ladder_BaseColor.png", 0.72f, 0.45f);
+            mats["KitLightBase"] = MakeTexMat(lit, "M_KitLightBase", "Assets/Models/HeroKits/Industrial_Light/Bulkhead_Base_BaseColor.png", 0.60f, 0.35f);
+            mats["KitLightGlass"] = MakeEmissiveMat(lit, "M_KitLightGlass", new Color(0.84f, 0.90f, 0.72f, 1f), new Color(0.84f, 0.90f, 0.72f, 1f) * 2.2f);
+            mats["RedLED"] = MakeEmissiveMat(lit, "M_RedLED", RetroPalette.AccentAlert, RetroPalette.AccentAlert * 3.0f);
+            mats["WarmGlow"] = MakeEmissiveMat(lit, "M_WarmGlow", RetroPalette.AccentOchre, RetroPalette.AccentOchre * 1.4f);
+
+            var waterMat = new Material(lit);
+            waterMat.SetFloat("_Surface", 1f);
+            waterMat.SetFloat("_Blend", 0f);
+            waterMat.SetColor("_BaseColor", new Color(0.05f, 0.10f, 0.11f, 0.80f));
+            waterMat.SetFloat("_Smoothness", 0.85f);
+            waterMat.renderQueue = 3000;
+            AssetDatabase.CreateAsset(waterMat, "Assets/Materials/M_WaterFlood.mat");
+            mats["WaterFlood"] = waterMat;
+
+            var steamMat = new Material(lit);
+            steamMat.SetFloat("_Surface", 1f);
+            steamMat.SetColor("_BaseColor", new Color(0.84f, 0.88f, 0.90f, 0.45f));
+            steamMat.SetFloat("_Smoothness", 0.1f);
+            steamMat.renderQueue = 3000;
+            AssetDatabase.CreateAsset(steamMat, "Assets/Materials/M_SteamJet.mat");
+            mats["SteamJet"] = steamMat;
+
+            var silMat = new Material(lit);
+            silMat.SetColor("_BaseColor", new Color(0.02f, 0.02f, 0.03f, 1f));
+            silMat.SetFloat("_Smoothness", 0f);
+            AssetDatabase.CreateAsset(silMat, "Assets/Materials/M_Silhouette.mat");
+            mats["Silhouette"] = silMat;
+
+            AssetDatabase.SaveAssets();
+            return mats;
+        }
+
+        private static Material MakeTexMat(Shader shader, string matName, string texPath, float metallic, float smoothness)
+        {
+            var mat = new Material(shader);
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (tex != null) mat.SetTexture("_BaseMap", tex);
+            mat.SetColor("_BaseColor", Color.white);
+            mat.SetFloat("_Metallic", metallic);
+            mat.SetFloat("_Smoothness", smoothness);
+            string assetPath = $"Assets/Materials/{matName}.mat";
+            AssetDatabase.CreateAsset(mat, assetPath);
+            return mat;
+        }
+
+        private static Material MakeCutoutMat(Shader shader, string matName, string texPath)
+        {
+            var mat = MakeTexMat(shader, matName, texPath, 0.4f, 0.25f);
+            mat.SetFloat("_AlphaClip", 1f);
+            mat.SetFloat("_Cutoff", 0.45f);
+            mat.EnableKeyword("_ALPHATEST_ON");
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material MakeEmissiveMat(Shader shader, string matName, Color baseCol, Color emissionCol)
+        {
+            var mat = new Material(shader);
+            mat.SetColor("_BaseColor", baseCol);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", emissionCol);
+            AssetDatabase.CreateAsset(mat, $"Assets/Materials/{matName}.mat");
+            return mat;
+        }
+
+        public static VolumeProfile CreateVolumeProfile(string fileName, bool sunnyEnding)
+        {
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var tone = profile.Add<Tonemapping>(true);
+            tone.mode.Override(TonemappingMode.ACES);
+
+            var bloom = profile.Add<Bloom>(true);
+            bloom.threshold.Override(sunnyEnding ? 0.72f : 0.88f);
+            bloom.intensity.Override(sunnyEnding ? 0.95f : 0.45f);
+
+            var vig = profile.Add<Vignette>(true);
+            vig.intensity.Override(sunnyEnding ? 0.08f : 0.22f);
+            vig.smoothness.Override(0.42f);
+
+            var chrom = profile.Add<ChromaticAberration>(true);
+            chrom.intensity.Override(sunnyEnding ? 0f : 0.02f);
+
+            var colorAdj = profile.Add<ColorAdjustments>(true);
+            colorAdj.saturation.Override(sunnyEnding ? 12f : -14f);
+            colorAdj.contrast.Override(sunnyEnding ? 8f : 14f);
+
+            string path = $"Assets/Settings/{fileName}.asset";
+            AssetDatabase.CreateAsset(profile, path);
+            return profile;
+        }
+
+        public static GameObject SpawnSubMesh(
+            string fbxPath,
+            string subName,
+            Transform parent,
+            Vector3 pos,
+            Vector3 euler,
+            Material mat = null,
+            bool addBoxCollider = false,
+            string rename = null)
+        {
+            GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+            if (fbx == null)
+            {
+                Debug.LogWarning($"Missing FBX: {fbxPath}");
+                return new GameObject(rename ?? subName);
+            }
+
+            Transform found = null;
+            foreach (var t in fbx.GetComponentsInChildren<Transform>(true))
+            {
+                if (string.Equals(t.name, subName, StringComparison.OrdinalIgnoreCase))
+                {
+                    found = t;
+                    break;
+                }
+            }
+
+            GameObject inst = found != null
+                ? UnityEngine.Object.Instantiate(found.gameObject)
+                : UnityEngine.Object.Instantiate(fbx);
+
+            inst.name = rename ?? subName;
+            inst.transform.SetParent(parent, false);
+            inst.transform.localPosition = pos;
+            inst.transform.localRotation = Quaternion.Euler(euler);
+            inst.transform.localScale = Vector3.one;
+
+            if (mat != null)
+            {
+                foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                {
+                    var arr = new Material[r.sharedMaterials.Length];
+                    for (int i = 0; i < arr.Length; i++) arr[i] = mat;
+                    r.sharedMaterials = arr;
+                }
+            }
+
+            if (addBoxCollider)
+            {
+                foreach (var mf in inst.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.gameObject.GetComponent<Collider>() == null)
+                    {
+                        mf.gameObject.AddComponent<BoxCollider>();
+                    }
+                }
+            }
+
+            return inst;
+        }
+
+        public static GameObject SpawnWholeFbx(
+            string fbxPath,
+            Transform parent,
+            Vector3 pos,
+            Vector3 euler,
+            Material defaultMat,
+            string rename)
+        {
+            GameObject fbx = AssetDatabase.LoadAssetAtPath<GameObject>(fbxPath);
+            if (fbx == null) return new GameObject(rename);
+            GameObject inst = UnityEngine.Object.Instantiate(fbx);
+            inst.name = rename;
+            inst.transform.SetParent(parent, false);
+            inst.transform.localPosition = pos;
+            inst.transform.localRotation = Quaternion.Euler(euler);
+            if (defaultMat != null)
+            {
+                foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
+                {
+                    var arr = new Material[r.sharedMaterials.Length];
+                    for (int i = 0; i < arr.Length; i++) arr[i] = defaultMat;
+                    r.sharedMaterials = arr;
+                }
+            }
+            return inst;
+        }
+
+        public static void PlaceBottomAt(GameObject go, float worldY)
+        {
+            if (go == null) return;
+            var renderers = go.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return;
+            Bounds b = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+            float dy = worldY - b.min.y;
+            go.transform.position += new Vector3(0f, dy, 0f);
+        }
+
+        public static void AlignCenterXYTo(GameObject obj, GameObject target, float offsetX = 0f, float offsetY = 0f)
+        {
+            if (obj == null || target == null) return;
+            var ro = obj.GetComponentInChildren<Renderer>(true);
+            var rt = target.GetComponentInChildren<Renderer>(true);
+            if (ro == null || rt == null) return;
+            Bounds bo = ro.bounds;
+            Bounds bt = rt.bounds;
+            obj.transform.position += new Vector3((bt.center.x + offsetX) - bo.center.x, (bt.center.y + offsetY) - bo.center.y, 0f);
+        }
+
+        public static void PointBoneDir(Transform root, string boneName, string childBoneName, Vector3 desiredWorldDir)
+        {
+            Transform bone = FindDeepChild(root, boneName);
+            Transform child = FindDeepChild(root, childBoneName);
+            if (bone == null || child == null || desiredWorldDir.sqrMagnitude < 0.0001f) return;
+            Vector3 cur = child.position - bone.position;
+            if (cur.sqrMagnitude < 0.0001f) return;
+            bone.rotation = Quaternion.FromToRotation(cur.normalized, desiredWorldDir.normalized) * bone.rotation;
+        }
+
+        public static Transform FindDeepChild(Transform root, string childName)
+        {
+            if (root == null) return null;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name == childName) return t;
+            }
+            return null;
+        }
+
+        public static void PoseCharacterArmsDown(Transform root)
+        {
+            Vector3 f = root.forward;
+            Vector3 r = root.right;
+            Vector3 d = Vector3.down;
+            PointBoneDir(root, "UpperArm.L", "LowerArm.L", d * 0.90f - r * 0.28f + f * 0.12f);
+            PointBoneDir(root, "LowerArm.L", "Hand.L", d * 0.85f + f * 0.35f - r * 0.10f);
+            PointBoneDir(root, "UpperArm.R", "LowerArm.R", d * 0.90f + r * 0.28f + f * 0.12f);
+            PointBoneDir(root, "LowerArm.R", "Hand.R", d * 0.85f + f * 0.35f + r * 0.10f);
+        }
+
+        public static void PoseCharacterWaving(Transform root)
+        {
+            Vector3 f = root.forward;
+            Vector3 r = root.right;
+            Vector3 u = Vector3.up;
+            Vector3 d = Vector3.down;
+            PointBoneDir(root, "UpperArm.L", "LowerArm.L", d * 0.90f - r * 0.28f + f * 0.10f);
+            PointBoneDir(root, "LowerArm.L", "Hand.L", d * 0.88f + f * 0.30f);
+            PointBoneDir(root, "UpperArm.R", "LowerArm.R", u * 0.65f + r * 0.72f + f * 0.20f);
+            PointBoneDir(root, "LowerArm.R", "Hand.R", u * 0.92f + r * 0.25f + f * 0.15f);
+        }
+
+        public static Canvas CreateOverlayCanvas(string name, int sortOrder = 10)
+        {
+            var go = new GameObject(name);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = sortOrder;
+
+            var scaler = go.AddComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = UnityEngine.UI.CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            go.AddComponent<UnityEngine.UI.GraphicRaycaster>();
+            return canvas;
+        }
+
+        public static void EnsureEventSystem()
+        {
+            var existing = UnityEngine.Object.FindAnyObjectByType<EventSystem>();
+            if (existing != null)
+            {
+                if (existing.GetComponent<InputSystemUIInputModule>() == null)
+                {
+                    existing.gameObject.AddComponent<InputSystemUIInputModule>();
+                }
+                return;
+            }
+            var go = new GameObject("EventSystem");
+            go.AddComponent<EventSystem>();
+            go.AddComponent<InputSystemUIInputModule>();
+        }
+
+        public static RectTransform CreatePanel(
+            Transform parent,
+            string name,
+            Color bg,
+            Sprite sprite,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 anchoredPos,
+            Vector2 sizeDelta)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = sizeDelta;
+            var img = go.AddComponent<UnityEngine.UI.Image>();
+            img.color = bg;
+            if (sprite != null)
+            {
+                img.sprite = sprite;
+                if (sprite.name == "UI_Panel") img.type = UnityEngine.UI.Image.Type.Sliced;
+            }
+            img.raycastTarget = false;
+            return rt;
+        }
+
+        public static TMPro.TextMeshProUGUI CreateTmp(
+            Transform parent,
+            string name,
+            string text,
+            float fontSize,
+            Color color,
+            TMPro.TextAlignmentOptions align,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 anchoredPos,
+            Vector2 sizeDelta,
+            TMPro.FontStyles style = TMPro.FontStyles.Normal)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = sizeDelta;
+            var tmp = go.AddComponent<TMPro.TextMeshProUGUI>();
+            tmp.text = text;
+            tmp.fontSize = fontSize;
+            tmp.color = color;
+            tmp.alignment = align;
+            tmp.fontStyle = style;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        public static UnityEngine.UI.Button CreateRetroButton(
+            Transform parent,
+            string name,
+            string label,
+            Sprite bgSprite,
+            Vector2 anchoredPos,
+            Vector2 sizeDelta,
+            float fontSize = 24f,
+            Color? fillOverride = null)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = sizeDelta;
+
+            var img = go.AddComponent<UnityEngine.UI.Image>();
+            img.sprite = bgSprite;
+            if (bgSprite != null && bgSprite.name == "UI_Panel") img.type = UnityEngine.UI.Image.Type.Sliced;
+            img.color = fillOverride ?? RetroPalette.PanelMid;
+
+            var btn = go.AddComponent<UnityEngine.UI.Button>();
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.22f, 1.18f, 1.05f, 1f);
+            colors.pressedColor = new Color(0.75f, 0.75f, 0.72f, 1f);
+            colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.45f);
+            btn.colors = colors;
+
+            CreateTmp(
+                go.transform,
+                "Label",
+                label,
+                fontSize,
+                RetroPalette.TextPrimary,
+                TMPro.TextAlignmentOptions.Center,
+                Vector2.zero,
+                Vector2.one,
+                Vector2.zero,
+                Vector2.zero,
+                TMPro.FontStyles.Bold);
+            return btn;
+        }
+
+        public static SettingsOverlayController BuildSettingsOverlay(Transform canvasRoot, Dictionary<string, Sprite> sprites)
+        {
+            var rootRt = CreatePanel(canvasRoot, "SettingsOverlay", RetroPalette.ScrimDark, sprites["UI_Flat"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            rootRt.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+
+            var box = CreatePanel(rootRt, "SettingsBox", RetroPalette.PanelDark, sprites["UI_Panel"],
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(960f, 760f));
+            CreateTmp(box, "Header", "SETTINGS", 36f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -44f), new Vector2(-80f, 52f), TMPro.FontStyles.Bold);
+
+            (UnityEngine.UI.Slider sl, TMPro.TextMeshProUGUI valTmp) MakeSliderRow(string label, float y, float min, float max)
+            {
+                CreateTmp(box, label + "_Lbl", label, 22f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Left,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-230f, y), new Vector2(360f, 36f));
+
+                var sGo = new GameObject(label + "_Slider");
+                sGo.transform.SetParent(box, false);
+                var sRt = sGo.AddComponent<RectTransform>();
+                sRt.anchoredPosition = new Vector2(95f, y);
+                sRt.sizeDelta = new Vector2(280f, 26f);
+                var bg = CreatePanel(sRt, "Background", RetroPalette.PanelMid, sprites["UI_Panel"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var fillArea = CreatePanel(sRt, "FillArea", Color.clear, null, new Vector2(0f, 0.15f), new Vector2(1f, 0.85f), Vector2.zero, new Vector2(-12f, 0f));
+                var fill = CreatePanel(fillArea, "Fill", RetroPalette.AccentOchre, sprites["UI_Flat"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var handleArea = CreatePanel(sRt, "HandleSlideArea", Color.clear, null, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-16f, 0f));
+                var handle = CreatePanel(handleArea, "Handle", RetroPalette.TextPrimary, sprites["UI_Flat"], Vector2.zero, Vector2.zero, Vector2.zero, new Vector2(18f, 30f));
+
+                var slider = sGo.AddComponent<UnityEngine.UI.Slider>();
+                slider.minValue = min;
+                slider.maxValue = max;
+                slider.fillRect = fill;
+                slider.handleRect = handle;
+                slider.targetGraphic = handle.GetComponent<UnityEngine.UI.Image>();
+                bg.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+
+                var vTmp = CreateTmp(box, label + "_Val", "100%", 20f, RetroPalette.TextSecondary, TMPro.TextAlignmentOptions.Right,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(350f, y), new Vector2(110f, 36f));
+                return (slider, vTmp);
+            }
+
+            UnityEngine.UI.Toggle MakeToggleRow(string label, float y)
+            {
+                CreateTmp(box, label + "_Lbl", label, 22f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Left,
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-230f, y), new Vector2(360f, 36f));
+
+                var tGo = new GameObject(label + "_Toggle");
+                tGo.transform.SetParent(box, false);
+                var tRt = tGo.AddComponent<RectTransform>();
+                tRt.anchoredPosition = new Vector2(-20f, y);
+                tRt.sizeDelta = new Vector2(36f, 36f);
+                var boxImg = tGo.AddComponent<UnityEngine.UI.Image>();
+                boxImg.sprite = sprites["UI_Panel"];
+                boxImg.color = RetroPalette.PanelMid;
+                var check = CreatePanel(tRt, "Checkmark", RetroPalette.AccentGreen, sprites["UI_Flat"],
+                    new Vector2(0.2f, 0.2f), new Vector2(0.8f, 0.8f), Vector2.zero, Vector2.zero);
+                var toggle = tGo.AddComponent<UnityEngine.UI.Toggle>();
+                toggle.targetGraphic = boxImg;
+                toggle.graphic = check.GetComponent<UnityEngine.UI.Image>();
+                return toggle;
+            }
+
+            var (mS, mT) = MakeSliderRow("Master Volume", 225f, 0f, 1f);
+            var (muS, muT) = MakeSliderRow("Music / Ambience", 170f, 0f, 1f);
+            var (fxS, fxT) = MakeSliderRow("Sound Effects", 115f, 0f, 1f);
+            var (voS, voT) = MakeSliderRow("Voice / Dialogue", 60f, 0f, 1f);
+            var (seS, seT) = MakeSliderRow("Mouse Sensitivity", 5f, 0.2f, 3.0f);
+            var invT = MakeToggleRow("Invert Y-Axis", -55f);
+            var subT = MakeToggleRow("Subtitles", -110f);
+            var fsT = MakeToggleRow("Fullscreen", -165f);
+            var vsT = MakeToggleRow("V-Sync", -220f);
+
+            var resetBtn = CreateRetroButton(box, "ResetButton", "RESET DEFAULTS", sprites["UI_Panel"], new Vector2(-175f, -310f), new Vector2(260f, 54f), 20f);
+            var backBtn = CreateRetroButton(box, "BackButton", "BACK", sprites["UI_Panel"], new Vector2(175f, -310f), new Vector2(240f, 54f), 22f, new Color(0.25f, 0.28f, 0.22f, 1f));
+
+            var ctrl = rootRt.gameObject.AddComponent<SettingsOverlayController>();
+            ctrl.Configure(mS, muS, fxS, voS, seS, invT, subT, fsT, vsT, mT, muT, fxT, voT, seT, resetBtn, backBtn);
+            rootRt.gameObject.SetActive(false);
+            return ctrl;
+        }
+
+        public static ControlsOverlayController BuildControlsOverlay(Transform canvasRoot, Dictionary<string, Sprite> sprites)
+        {
+            var rootRt = CreatePanel(canvasRoot, "ControlsOverlay", RetroPalette.ScrimDark, sprites["UI_Flat"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            rootRt.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
+
+            var box = CreatePanel(rootRt, "ControlsBox", RetroPalette.PanelDark, sprites["UI_Panel"],
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(820f, 560f));
+            CreateTmp(box, "Header", "CONTROLS", 36f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -44f), new Vector2(-80f, 52f), TMPro.FontStyles.Bold);
+
+            string body =
+                "W / A / S / D          Move\n" +
+                "MOUSE                  Look / Aim Reticle\n" +
+                "E                      Interact / Pick Up / Climb Ladder\n" +
+                "TAB  or  I             Open Inventory & Combine Parts\n" +
+                "ESC                    Pause / Close Active Screen\n" +
+                "HOLD SPACE / ESC       Skip Opening Cutscene (1.0 s)";
+            CreateTmp(box, "Body", body, 24f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Left,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 10f), new Vector2(720f, 300f));
+
+            var backBtn = CreateRetroButton(box, "BackButton", "BACK", sprites["UI_Panel"], new Vector2(0f, -205f), new Vector2(240f, 56f), 22f);
+            var ctrl = rootRt.gameObject.AddComponent<ControlsOverlayController>();
+            ctrl.Configure(backBtn);
+            rootRt.gameObject.SetActive(false);
+            return ctrl;
+        }
+    }
+}

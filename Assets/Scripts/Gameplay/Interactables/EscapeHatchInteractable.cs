@@ -1,0 +1,90 @@
+using System.Collections;
+using BunkerEscape.Core;
+using UnityEngine;
+
+namespace BunkerEscape.Gameplay
+{
+    public sealed class EscapeHatchInteractable : MonoBehaviour, IInteractable
+    {
+        [SerializeField] private GameObject repairedWheelVisual;
+        [SerializeField] private Transform hatchLid;
+        private bool _triggered;
+        private bool _cranking;
+        private Quaternion _lidTargetRot;
+
+        public void Configure(GameObject mountedWheel, Transform lid)
+        {
+            repairedWheelVisual = mountedWheel;
+            hatchLid = lid;
+            if (repairedWheelVisual != null) repairedWheelVisual.SetActive(false);
+        }
+
+        public string PromptText => "[E] Mount Wheel & Crank Overhead Hatch";
+
+        public bool CanInteract(PlayerInteractor interactor) => !_triggered;
+
+        public void Interact(PlayerInteractor interactor)
+        {
+            if (_triggered) return;
+
+            if (interactor.Inventory != null && interactor.Inventory.HasItem(InventoryItemId.RepairedHatchWheel))
+            {
+                interactor.Inventory.RemoveItem(InventoryItemId.RepairedHatchWheel);
+                _triggered = true;
+                StartCoroutine(EscapeSequenceRoutine(interactor));
+                return;
+            }
+
+            if (interactor.Inventory != null &&
+                interactor.Inventory.HasItem(InventoryItemId.DetachedHandwheel) &&
+                interactor.Inventory.HasItem(InventoryItemId.LockingPin))
+            {
+                interactor.Hud?.ShowSubtitle("Spindle is bare — press [TAB] or use the Workbench to combine Handwheel + Locking Pin.", 4.0f);
+                return;
+            }
+
+            interactor.Hud?.ShowSubtitle("The spindle is missing its wheel. Search Zone 4 for the Handwheel and Steel Locking Pin.", 4.0f);
+        }
+
+        private IEnumerator EscapeSequenceRoutine(PlayerInteractor interactor)
+        {
+            if (repairedWheelVisual != null) repairedWheelVisual.SetActive(true);
+            interactor.Hallucination?.TriggerBootFlood();
+
+            if (GameFlowManager.Instance != null)
+            {
+                GameFlowManager.Instance.PuzzlesSolvedCount = 4;
+                GameFlowManager.Instance.Audio.PlaySfx("slam", 0.55f);
+            }
+
+            interactor.Hud?.ShowSubtitle("Mounted the repaired hatch wheel... water is surging around my boots!", 2.5f);
+            yield return new WaitForSeconds(0.9f);
+
+            // Three clear knocks from the outside of the overhead hatch
+            for (int k = 0; k < 3; k++)
+            {
+                if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.5f);
+                yield return new WaitForSeconds(0.28f);
+            }
+
+            interactor.Hud?.ShowSubtitle("\"Mommy? Are you coming?\"", 2.2f);
+            _cranking = true;
+            if (hatchLid != null) _lidTargetRot = hatchLid.localRotation * Quaternion.Euler(85f, 0f, 0f);
+            yield return new WaitForSeconds(0.8f);
+
+            GameFlowManager.Instance?.TriggerMeadowEnding();
+        }
+
+        private void Update()
+        {
+            if (_cranking && repairedWheelVisual != null)
+            {
+                repairedWheelVisual.transform.Rotate(0f, 180f * Time.deltaTime, 0f, Space.Self);
+            }
+            if (_cranking && hatchLid != null)
+            {
+                hatchLid.localRotation = Quaternion.Slerp(hatchLid.localRotation, _lidTargetRot, Time.deltaTime * 2.2f);
+            }
+        }
+    }
+}
