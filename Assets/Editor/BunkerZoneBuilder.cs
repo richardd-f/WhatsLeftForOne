@@ -150,12 +150,16 @@ namespace BunkerEscape.Editor
             var lgtNorth = CreatePointLight(z1, "Light_Int_North", new Vector3(0.65f, 3.15f, 3.35f), RetroPalette.FluorescentSick, 6.5f, 8.5f);
 
             // West Wall: Supply Shelf + Red Fuse + Power Notice + Auxiliary Fuse Box
-            var shelf = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_SupplyShelf", z1, new Vector3(-2.55f, 0f, 1.55f), new Vector3(0f, 90f, 0f), mats["SteelDark"], true, "Z1_SupplyShelf");
+            var shelf = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_SupplyShelf", z1, new Vector3(-2.55f, 0f, 1.55f), new Vector3(0f, 90f, 0f), mats["SteelDark"], false, "Z1_SupplyShelf");
             BunkerAssetFactory.PlaceBottomAt(shelf, 0f);
-            var redFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Red", z1, new Vector3(-2.46f, 0.96f, 1.65f), new Vector3(90f, 0f, 25f), mats["SteelRed"], true, "Pickup_RedFuse");
+            AddHollowMeshCollider(shelf);
+            var redFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Red", z1, new Vector3(-2.42f, 1.39f, 1.65f), new Vector3(90f, 0f, 25f), mats["SteelRed"], true, "Pickup_RedFuse");
+            BunkerAssetFactory.PlaceBottomAt(redFuseObj, 1.39f);
+            AddPickupSphere(redFuseObj);
             redFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.RedFuse);
 
             var noticeObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", z1, new Vector3(-2.79f, 1.48f, 4.10f), new Vector3(0f, -90f, 0f), mats["SignNotice"], true, "Z1_PowerNotice");
+            EnsureNoteColliderThickness(noticeObj);
             noticeObj.AddComponent<ReadableNoteInteractable>().Configure(
                 "Inspect Emergency Power Notice",
                 "EMERGENCY POWER NOTICE",
@@ -202,6 +206,7 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_StorageCrate", z1, new Vector3(2.35f, 0f, 0.78f), Vector3.zero, mats["SteelOlive"], true, "Alcove_SupplyCrate"), 0.0f);
             var yellowFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Yellow", z1, new Vector3(1.72f, 0.05f, 1.02f), new Vector3(90f, 35f, 0f), mats["PipeYellow"], true, "Pickup_YellowFuse");
             BunkerAssetFactory.PlaceBottomAt(yellowFuseObj, 0.0f);
+            AddPickupSphere(yellowFuseObj);
             yellowFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.YellowFuse);
 
             // =========================================================================
@@ -311,6 +316,7 @@ namespace BunkerEscape.Editor
             var desk = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_MaintenanceDesk", z3, new Vector3(1.75f, 3.5f, 9.85f), new Vector3(0f, 180f, 0f), mats["SteelOlive"], true, "Z3_Desk");
             BunkerAssetFactory.PlaceBottomAt(desk, 3.5f);
             var clipObj = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ClipboardNote", z3, new Vector3(1.75f, 4.35f, 9.75f), new Vector3(-90f, 15f, 0f), mats["SignClipboard"], true, "Z3_Clipboard");
+            EnsureNoteColliderThickness(clipObj);
             clipObj.AddComponent<ReadableNoteInteractable>().Configure(
                 "Read Maintenance Clipboard",
                 "MEZZANINE SECURITY GATE NOTE",
@@ -322,6 +328,7 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.PlaceBottomAt(gateObj, 3.5f);
             var gateCol = gateObj.GetComponentInChildren<Collider>();
             var lockBody = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_LockBody", z3, new Vector3(2.90f, 4.85f, 8.0f), new Vector3(0f, -90f, 0f), mats["SteelDark"], true, "DialLock_Padlock");
+            AddPickupSphere(lockBody, 0.26f);
             var d0 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_0", lockBody.transform, new Vector3(-0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
             var d1 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_1", lockBody.transform, new Vector3(0.0f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
             var d2 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_2", lockBody.transform, new Vector3(0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
@@ -363,6 +370,7 @@ namespace BunkerEscape.Editor
             var stubLadder = BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_HatchStub", z4, new Vector3(5.6f, 3.5f, 8.35f), Vector3.zero, mats["KitLadder"], true, "Z4_HatchLadder");
             BunkerAssetFactory.PlaceBottomAt(stubLadder, 3.5f);
             var plaque = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_HatchInstructionPlaque", z4, new Vector3(6.4f, 5.10f, 8.5f), new Vector3(0f, -90f, 0f), mats["SignPlaque"], true, "Z4_HatchPlaque");
+            EnsureNoteColliderThickness(plaque);
             plaque.AddComponent<ReadableNoteInteractable>().Configure(
                 "Read Hatch Override Plaque",
                 "OVERHEAD HATCH MANUAL OVERRIDE",
@@ -381,6 +389,7 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.PlaceBottomAt(cornerCrate, 3.5f);
             var handwheelObj = BunkerAssetFactory.SpawnSubMesh(FbxP4A, "Puzzle4_DetachedWheel", z4, new Vector3(8.05f, 3.5f, 9.65f), new Vector3(0f, -35f, 12f), mats["SteelRed"], true, "Pickup_DetachedWheel");
             BunkerAssetFactory.PlaceBottomAt(handwheelObj, 3.5f);
+            AddPickupSphere(handwheelObj);
             handwheelObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.DetachedHandwheel);
 
             // South Wall Workbench + Mounted Red Wall Toolbox hiding Item B: Steel Locking Pin
@@ -392,6 +401,7 @@ namespace BunkerEscape.Editor
             var tbBody = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WallToolbox_Body", z4, new Vector3(7.45f, 4.95f, 5.25f), Vector3.zero, mats["SteelRed"], true, "Z4_WallToolbox");
             var tbLid = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WallToolbox_Lid", tbBody.transform, new Vector3(0f, 0.14f, 0.10f), Vector3.zero, mats["SteelRed"], false, "Z4_ToolboxLid");
             var pinObj = BunkerAssetFactory.SpawnSubMesh(FbxP4B, "Puzzle4_LockingPin", tbBody.transform, new Vector3(0f, 0.02f, 0.14f), new Vector3(0f, 20f, 0f), mats["SteelDark"], true, "Pickup_LockingPin");
+            AddPickupSphere(pinObj);
             pinObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.LockingPin);
             var tbComp = tbBody.AddComponent<ToolboxInteractable>();
             tbComp.Configure(tbLid.transform, tbBody.GetComponentInChildren<Collider>(), pinObj);
@@ -430,6 +440,40 @@ namespace BunkerEscape.Editor
             wall.transform.localPosition = pos;
             wall.transform.localScale = size;
             wall.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        private static void AddHollowMeshCollider(GameObject obj)
+        {
+            if (obj == null) return;
+            foreach (var mf in obj.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.GetComponent<Collider>() == null)
+                {
+                    var mc = mf.gameObject.AddComponent<MeshCollider>();
+                    mc.convex = false;
+                }
+            }
+        }
+
+        private static void AddPickupSphere(GameObject obj, float radius = 0.24f)
+        {
+            if (obj == null) return;
+            var sc = obj.AddComponent<SphereCollider>();
+            sc.isTrigger = true;
+            sc.radius = radius;
+        }
+
+        private static void EnsureNoteColliderThickness(GameObject obj, float minThickness = 0.15f)
+        {
+            if (obj == null) return;
+            foreach (var bc in obj.GetComponentsInChildren<BoxCollider>(true))
+            {
+                Vector3 sz = bc.size;
+                bc.size = new Vector3(
+                    Mathf.Max(sz.x, minThickness),
+                    Mathf.Max(sz.y, minThickness),
+                    Mathf.Max(sz.z, minThickness));
+            }
         }
 
         private static Light CreatePointLight(Transform parent, string name, Vector3 pos, Color col, float intensity, float range)

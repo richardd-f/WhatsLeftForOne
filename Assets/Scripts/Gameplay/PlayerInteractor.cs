@@ -126,22 +126,39 @@ namespace BunkerEscape.Gameplay
             Camera cam = controller != null ? controller.PlayerCamera : Camera.main;
             if (cam == null) return;
 
-            _currentTarget = null;
             Ray ray = new Ray(cam.transform.position, cam.transform.forward);
-            if (Physics.Raycast(ray, out RaycastHit hit, interactDistance, ~0, QueryTriggerInteraction.Collide))
-            {
-                var interactable = hit.collider.GetComponentInParent<IInteractable>();
-                if (interactable != null && interactable.CanInteract(this))
-                {
-                    _currentTarget = interactable;
-                }
-            }
+            _currentTarget = FindInteractableAlongRay(Physics.RaycastAll(ray, interactDistance, ~0, QueryTriggerInteraction.Collide))
+                          ?? FindInteractableAlongRay(Physics.SphereCastAll(ray, 0.08f, interactDistance, ~0, QueryTriggerInteraction.Collide));
 
             if (hud != null)
             {
                 bool hasTarget = _currentTarget != null;
                 hud.SetInteractPrompt(hasTarget ? _currentTarget.PromptText : string.Empty, hasTarget);
             }
+        }
+
+        private IInteractable FindInteractableAlongRay(RaycastHit[] hits)
+        {
+            if (hits == null || hits.Length == 0) return null;
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (var hit in hits)
+            {
+                if (hit.collider == null || hit.collider.transform.IsChildOf(transform)) continue;
+
+                var interactable = hit.collider.GetComponentInParent<IInteractable>();
+                if (interactable != null && interactable.CanInteract(this))
+                {
+                    return interactable;
+                }
+
+                // Stop searching behind solid non-trigger geometry (walls, closed doors)
+                if (!hit.collider.isTrigger)
+                {
+                    return null;
+                }
+            }
+            return null;
         }
     }
 }
