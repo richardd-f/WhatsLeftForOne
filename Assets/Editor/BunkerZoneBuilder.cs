@@ -514,9 +514,9 @@ namespace BunkerEscape.Editor
             gateCol.size = new Vector3(1.48f, 2.30f, 0.24f);
             var lockBody = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_LockBody", z3, new Vector3(2.90f, 4.85f, 8.0f), new Vector3(0f, -90f, 0f), mats["SteelDark"], true, "DialLock_Padlock");
             AddPickupSphere(lockBody, 0.26f);
-            var d0 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_0", lockBody.transform, new Vector3(-0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
+            var d0 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_0", lockBody.transform, new Vector3(0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
             var d1 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_1", lockBody.transform, new Vector3(0.0f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
-            var d2 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_2", lockBody.transform, new Vector3(0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
+            var d2 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_2", lockBody.transform, new Vector3(-0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
 
             var lockFocus = new GameObject("DialLockFocusAnchor").transform;
             lockFocus.SetParent(z3, false);
@@ -543,15 +543,20 @@ namespace BunkerEscape.Editor
             var z4AlertLight = CreatePointLight(z4, "Light_Zone4_Alert", new Vector3(5.6f, 6.6f, 8.0f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
             var redAlertLight = CreatePointLight(z4, "Light_Zone4_RedPulse", new Vector3(5.6f, 6.3f, 8.0f), RetroPalette.AccentAlert, 0f, 9.0f);
 
-            // Overhead Watertight Hatch + Short Stub Ladder
+            // Overhead Watertight Hatch with rim hinge on North edge (wheel & spindle attached rigidly to hinged lid)
             BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_CoamingFrame", z4, new Vector3(5.6f, 6.90f, 8.0f), Vector3.zero, mats["KitFrame"], false, "Z4_HatchCoaming");
-            var hatchLid = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_Lid", z4, new Vector3(5.6f, 6.95f, 8.0f), Vector3.zero, mats["KitDoor"], false, "Z4_HatchLid");
-            var spindle = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_BareSpindle", z4, new Vector3(5.6f, 6.80f, 8.0f), Vector3.zero, mats["SteelDark"], true, "Z4_HatchSpindle");
+            var hatchHinge = new GameObject("Z4_HatchHinge").transform;
+            hatchHinge.SetParent(z4, false);
+            hatchHinge.localPosition = new Vector3(5.6f, 7.04f, 8.64f);
+            hatchHinge.localRotation = Quaternion.identity;
+
+            var hatchLid = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_Lid", hatchHinge, new Vector3(0f, -0.09f, -0.64f), Vector3.zero, mats["KitDoor"], false, "Z4_HatchLid");
+            var spindle = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_BareSpindle", hatchHinge, new Vector3(0f, -0.32f, -0.64f), Vector3.zero, mats["SteelDark"], true, "Z4_HatchSpindle");
             var spindleTrigger = spindle.AddComponent<BoxCollider>();
-            spindleTrigger.center = new Vector3(0f, 0.14f, 0f);
+            spindleTrigger.center = new Vector3(0f, 0.22f, 0f);
             spindleTrigger.size = new Vector3(0.95f, 0.35f, 0.95f);
             spindleTrigger.isTrigger = true;
-            var repairedWheelVis = BunkerAssetFactory.SpawnSubMesh(FbxP4Repaired, "Puzzle4_RepairedWheel", z4, new Vector3(5.6f, 6.76f, 8.0f), Vector3.zero, mats["KitWheel"], false, "Z4_MountedWheel");
+            var repairedWheelVis = BunkerAssetFactory.SpawnSubMesh(FbxP4Repaired, "Puzzle4_RepairedWheel", hatchHinge, new Vector3(0f, -0.20f, -0.64f), Vector3.zero, mats["KitWheel"], false, "Z4_MountedWheel");
 
             // Center Hatch A-Frame Ladder Placement Spot (required before overhead spindle can be reached)
             var centerSpot = new GameObject("Z4_HatchCenterSpot");
@@ -567,7 +572,7 @@ namespace BunkerEscape.Editor
             centerPlacement.Configure(centerPlacedVis, centerTrig);
 
             var hatchComp = spindle.AddComponent<EscapeHatchInteractable>();
-            hatchComp.Configure(repairedWheelVis, hatchLid.transform, centerPlacement);
+            hatchComp.Configure(repairedWheelVis, hatchHinge, centerPlacement);
 
             // Side-wall 1-sided ladder station against North wall -> combine Zone 2 ladder + Steel Wire to make A-frame ladder
             var asmStation = new GameObject("Z4_LadderAssembly");

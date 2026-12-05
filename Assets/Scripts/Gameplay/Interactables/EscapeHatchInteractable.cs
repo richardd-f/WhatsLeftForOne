@@ -12,6 +12,7 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private Zone4LadderPlacement requiredCenterLadder;
         private bool _triggered;
         private bool _cranking;
+        private bool _openingLid;
         private Quaternion _lidTargetRot;
 
         public void Configure(GameObject mountedWheel, Transform lid, Zone4LadderPlacement centerLadder = null)
@@ -82,8 +83,10 @@ namespace BunkerEscape.Gameplay
 
             interactor.Hud?.ShowSubtitle("\"Mommy? Are you coming?\"", 2.2f);
             _cranking = true;
+            yield return new WaitForSeconds(0.55f);
+            _openingLid = true;
             if (hatchLid != null) _lidTargetRot = hatchLid.localRotation * Quaternion.Euler(85f, 0f, 0f);
-            yield return new WaitForSeconds(0.8f);
+            yield return new WaitForSeconds(0.75f);
 
             GameFlowManager.Instance?.TriggerMeadowEnding();
         }
@@ -94,9 +97,9 @@ namespace BunkerEscape.Gameplay
             {
                 repairedWheelVisual.transform.Rotate(0f, 180f * Time.deltaTime, 0f, Space.Self);
             }
-            if (_cranking && hatchLid != null)
+            if (_openingLid && hatchLid != null)
             {
-                hatchLid.localRotation = Quaternion.Slerp(hatchLid.localRotation, _lidTargetRot, Time.deltaTime * 2.2f);
+                hatchLid.localRotation = Quaternion.Slerp(hatchLid.localRotation, _lidTargetRot, Time.deltaTime * 2.5f);
             }
         }
     }
