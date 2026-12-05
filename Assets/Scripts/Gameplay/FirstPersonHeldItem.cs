@@ -19,6 +19,7 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private GameObject detachedWheelVisual;
         [SerializeField] private GameObject lockingPinVisual;
         [SerializeField] private GameObject repairedWheelVisual;
+        [SerializeField] private GameObject auxBusLogVisual;
         [SerializeField] private Light heldFillLight;
 
         private Vector3 _baseLocalPos;
@@ -39,7 +40,8 @@ namespace BunkerEscape.Gameplay
             GameObject detachedWheel,
             GameObject lockingPin,
             GameObject repairedWheel,
-            Light fillLight)
+            Light fillLight,
+            GameObject auxBusLog = null)
         {
             inventory = inv;
             rigRoot = rig;
@@ -50,6 +52,7 @@ namespace BunkerEscape.Gameplay
             detachedWheelVisual = detachedWheel;
             lockingPinVisual = lockingPin;
             repairedWheelVisual = repairedWheel;
+            auxBusLogVisual = auxBusLog;
             heldFillLight = fillLight;
             CaptureBaseTransform();
         }
@@ -149,6 +152,7 @@ namespace BunkerEscape.Gameplay
             if (detachedWheelVisual != null) detachedWheelVisual.SetActive(show && selected == InventoryItemId.DetachedHandwheel);
             if (lockingPinVisual != null) lockingPinVisual.SetActive(show && selected == InventoryItemId.LockingPin);
             if (repairedWheelVisual != null) repairedWheelVisual.SetActive(show && selected == InventoryItemId.RepairedHatchWheel);
+            if (auxBusLogVisual != null) auxBusLogVisual.SetActive(show && selected == InventoryItemId.AuxBusLog);
 
             if (show && playRaise)
             {

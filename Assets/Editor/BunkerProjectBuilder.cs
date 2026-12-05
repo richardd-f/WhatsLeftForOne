@@ -289,30 +289,28 @@ namespace BunkerEscape.Editor
 
             var hudCtrl = hudRoot.gameObject.AddComponent<GameplayHUDController>();
 
-            // 2. Readable Note Overlay
+            // 2. Readable Flippable Multi-Page Document Overlay (no transcript toggle)
             var noteRoot = BunkerAssetFactory.CreatePanel(canvas.transform, "NoteOverlay", RetroPalette.ScrimDark, sprites["UI_Flat"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             noteRoot.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-            var noteBox = BunkerAssetFactory.CreatePanel(noteRoot, "NoteCard", RetroPalette.PanelDark, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1020f, 680f));
-            var noteTitle = BunkerAssetFactory.CreateTmp(noteBox, "NoteTitle", "EMERGENCY NOTICE", 32f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -40f), new Vector2(-64f, 48f), TMPro.FontStyles.Bold);
+            var noteBox = BunkerAssetFactory.CreatePanel(noteRoot, "NoteCard", RetroPalette.PanelDark, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(760f, 760f));
+            var noteTitle = BunkerAssetFactory.CreateTmp(noteBox, "NoteTitle", "DOCUMENT", 26f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
+                new Vector2(0f, 1f), new Vector2(0.75f, 1f), new Vector2(20f, -38f), new Vector2(-40f, 44f), TMPro.FontStyles.Bold);
+            var pageIndicator = BunkerAssetFactory.CreateTmp(noteBox, "PageIndicator", "FRONT (1 / 2)", 18f, RetroPalette.TextSecondary, TMPro.TextAlignmentOptions.Right,
+                new Vector2(0.65f, 1f), new Vector2(1f, 1f), new Vector2(-20f, -38f), new Vector2(-40f, 40f), TMPro.FontStyles.Bold);
 
             var rawNoteGo = new GameObject("NotePreviewRaw");
             rawNoteGo.transform.SetParent(noteBox, false);
             var rnRt = rawNoteGo.AddComponent<RectTransform>();
-            rnRt.anchoredPosition = new Vector2(-240f, 10f);
-            rnRt.sizeDelta = new Vector2(420f, 440f);
+            rnRt.anchoredPosition = new Vector2(0f, 10f);
+            rnRt.sizeDelta = new Vector2(520f, 520f);
             var noteRaw = rawNoteGo.AddComponent<UnityEngine.UI.RawImage>();
             noteRaw.raycastTarget = false;
 
-            var transBox = BunkerAssetFactory.CreatePanel(noteBox, "TranscriptBox", RetroPalette.PanelMid, sprites["UI_Panel"],
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(220f, 10f), new Vector2(460f, 440f));
-            var transTxt = BunkerAssetFactory.CreateTmp(transBox, "TranscriptText", "", 22f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.TopLeft,
-                Vector2.zero, Vector2.one, Vector2.zero, new Vector2(-36f, -36f));
-
-            var noteToggleBtn = BunkerAssetFactory.CreateRetroButton(noteBox, "ToggleTranscriptBtn", "TOGGLE TRANSCRIPT", sprites["UI_Panel"], new Vector2(-150f, -275f), new Vector2(280f, 52f), 18f);
-            var noteCloseBtn = BunkerAssetFactory.CreateRetroButton(noteBox, "CloseNoteBtn", "[E / ESC] CLOSE", sprites["UI_Panel"], new Vector2(190f, -275f), new Vector2(250f, 52f), 20f);
+            var flipBtn = BunkerAssetFactory.CreateRetroButton(noteBox, "FlipPageBtn", "[A / D] FLIP TO BACK", sprites["UI_Panel"], new Vector2(-145f, -315f), new Vector2(260f, 52f), 18f, new Color(0.24f, 0.30f, 0.21f, 1f));
+            var flipBtnLbl = flipBtn.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+            var noteCloseBtn = BunkerAssetFactory.CreateRetroButton(noteBox, "CloseNoteBtn", "[E / ESC] CLOSE", sprites["UI_Panel"], new Vector2(155f, -315f), new Vector2(230f, 52f), 20f);
             var noteCtrl = noteRoot.gameObject.AddComponent<NoteOverlayController>();
-            noteCtrl.Configure(noteTitle, noteRaw, transBox.gameObject, transTxt, noteToggleBtn, noteCloseBtn);
+            noteCtrl.Configure(noteTitle, pageIndicator, noteRaw, flipBtn, flipBtnLbl, noteCloseBtn);
 
             // 3. Inventory Overlay (seamless selection + click-to-combine)
             var invRoot = BunkerAssetFactory.CreatePanel(canvas.transform, "InventoryOverlay", RetroPalette.ScrimDark, sprites["UI_Flat"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -345,15 +343,19 @@ namespace BunkerEscape.Editor
                 slotBtns[i] = b;
             }
 
-            var descBox = BunkerAssetFactory.CreatePanel(invBox, "DescBox", RetroPalette.PanelMid, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -158f), new Vector2(748f, 146f));
+            var descBox = BunkerAssetFactory.CreatePanel(invBox, "DescBox", RetroPalette.PanelMid, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -158f), new Vector2(748f, 152f));
             var itemTitleTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemTitle", "NO ITEM SELECTED", 19f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.TopLeft,
                 Vector2.zero, Vector2.one, new Vector2(0f, -10f), new Vector2(-28f, -20f), TMPro.FontStyles.Bold);
-            var itemDescTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemDesc", "", 15.5f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.TopLeft,
-                Vector2.zero, Vector2.one, new Vector2(0f, -38f), new Vector2(-28f, -68f));
+            var itemDescTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemDesc", "", 15f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.TopLeft,
+                Vector2.zero, Vector2.one, new Vector2(-94f, -38f), new Vector2(-220f, -72f));
             itemDescTmp.textWrappingMode = TMPro.TextWrappingModes.Normal;
             itemDescTmp.overflowMode = TMPro.TextOverflowModes.Ellipsis;
-            var combFeedback = BunkerAssetFactory.CreateTmp(descBox, "Feedback", "", 16f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.BottomLeft,
-                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0f, 22f), new Vector2(-28f, 28f), TMPro.FontStyles.Bold);
+            var combFeedback = BunkerAssetFactory.CreateTmp(descBox, "Feedback", "", 15.5f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
+                new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(272f, 22f), new Vector2(512f, 26f), TMPro.FontStyles.Bold);
+            combFeedback.textWrappingMode = TMPro.TextWrappingModes.NoWrap;
+            combFeedback.overflowMode = TMPro.TextOverflowModes.Ellipsis;
+            var readDocBtn = BunkerAssetFactory.CreateRetroButton(descBox, "ReadDocBtn", "READ PAPER", sprites["UI_Panel"], new Vector2(268f, -38f), new Vector2(176f, 44f), 16f, new Color(0.24f, 0.30f, 0.21f, 1f));
+            readDocBtn.gameObject.SetActive(false);
 
             var invCloseBtn = BunkerAssetFactory.CreateRetroButton(invBox, "CloseInvBtn", "[TAB / ESC] CLOSE", sprites["UI_Panel"], new Vector2(0f, -276f), new Vector2(280f, 50f), 20f);
             var invCtrl = invRoot.gameObject.AddComponent<InventoryUIController>();
@@ -416,7 +418,12 @@ namespace BunkerEscape.Editor
             var inv = Object.FindAnyObjectByType<PlayerInventory>();
             hudCtrl.Configure(inv, dotRt.GetComponent<UnityEngine.UI.Image>(), ringRt.GetComponent<UnityEngine.UI.Image>(),
                 promptBox.gameObject, promptTxt, subBox.gameObject, subTxt, badgeBox.gameObject, badgeTxt, hintBox.gameObject);
-            invCtrl.Configure(inv, hudCtrl, slotBtns, slotLbls, slotIcons, slotBorders, itemTitleTmp, itemDescTmp, invCloseBtn, combFeedback);
+            invCtrl.Configure(
+                inv, hudCtrl, slotBtns, slotLbls, slotIcons, slotBorders,
+                itemTitleTmp, itemDescTmp, invCloseBtn, combFeedback,
+                noteCtrl, readDocBtn,
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_PowerNotice.png"),
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_PowerNotice_Back.png"));
 
             EditorSceneManager.SaveScene(scene, SceneGameplay);
         }

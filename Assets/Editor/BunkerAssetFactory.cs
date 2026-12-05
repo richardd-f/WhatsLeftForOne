@@ -58,6 +58,7 @@ namespace BunkerEscape.Editor
             EnsureWheelIcon("Icon_Handwheel", new Color(0.75f, 0.28f, 0.20f, 1f), false, sprites);
             EnsurePinIcon("Icon_LockingPin", sprites);
             EnsureWheelIcon("Icon_RepairedWheel", new Color(0.38f, 0.72f, 0.34f, 1f), true, sprites);
+            EnsurePaperIcon("Icon_PaperNote", sprites);
 
             AssetDatabase.Refresh();
             foreach (string key in new List<string>(sprites.Keys))
@@ -234,6 +235,39 @@ namespace BunkerEscape.Editor
             WritePng(name, tex, map);
         }
 
+        private static void EnsurePaperIcon(string name, Dictionary<string, Sprite> map)
+        {
+            int s = 24;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            Color sheet = new Color(0.84f, 0.78f, 0.62f, 1f);
+            Color edge = new Color(0.46f, 0.42f, 0.32f, 1f);
+            Color ink = new Color(0.18f, 0.16f, 0.14f, 1f);
+            Color fold = new Color(0.68f, 0.62f, 0.48f, 1f);
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Color c = Color.clear;
+                    if (x >= 4 && x <= 19 && y >= 2 && y <= 21)
+                    {
+                        bool topRightCut = x > 14 && y > 16 && (x - 14) + (y - 16) > 5;
+                        if (!topRightCut)
+                        {
+                            bool isFold = x >= 14 && y >= 16 && (x - 14) + (y - 16) <= 5;
+                            bool border = x == 4 || x == 19 || y == 2 || y == 21;
+                            bool lineRow = (y == 14 || y == 10 || y == 6) && x >= 7 && x <= 16;
+                            if (border) c = edge;
+                            else if (isFold) c = fold;
+                            else if (lineRow) c = ink;
+                            else c = sheet;
+                        }
+                    }
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
         private static void WritePng(string name, Texture2D tex, Dictionary<string, Sprite> map)
         {
             byte[] png = tex.EncodeToPNG();
@@ -244,10 +278,10 @@ namespace BunkerEscape.Editor
 
         private static void GeneratePuzzleSignTextures()
         {
-            Color paperBase = new Color(0.73f, 0.68f, 0.55f, 1f);
-            Color paperDark = new Color(0.56f, 0.52f, 0.42f, 1f);
+            Color paperBase = new Color(0.77f, 0.72f, 0.59f, 1f);
+            Color paperDark = new Color(0.56f, 0.51f, 0.40f, 1f);
             Color inkBlack = new Color(0.09f, 0.10f, 0.10f, 1f);
-            Color inkRust = new Color(0.54f, 0.16f, 0.12f, 1f);
+            Color inkRust = new Color(0.54f, 0.15f, 0.12f, 1f);
             Color metalBase = new Color(0.11f, 0.13f, 0.13f, 1f);
             Color metalEdge = new Color(0.24f, 0.28f, 0.28f, 1f);
             Color matBase = new Color(0.10f, 0.16f, 0.19f, 1f);
@@ -255,29 +289,59 @@ namespace BunkerEscape.Editor
             Color goldInk = new Color(0.84f, 0.67f, 0.22f, 1f);
             Color chalkInk = new Color(0.87f, 0.86f, 0.80f, 1f);
 
-            // 1. Zone 1 Power Notice (256x256 aged paper)
-            var tNotice = MakeGrainedTex(256, 256, paperBase, paperDark, 101);
-            DrawPixelText(tNotice, "AUX BUS LOG", 16, 232, 2, inkBlack);
-            DrawPixelText(tNotice, "LOAD: LOW > HIGH", 16, 198, 2, inkRust);
-            DrawPixelText(tNotice, "CENTER = MOTOR", 16, 166, 2, inkBlack);
-            DrawPixelText(tNotice, "RIGHT  = COOLANT", 16, 140, 2, inkBlack);
-            DrawPixelText(tNotice, "PULL LEVER LAST", 16, 108, 2, inkRust);
-            DrawOutlineRect(tNotice, 28, 30, 52, 46, 2, inkBlack);
-            DrawPixelText(tNotice, "I", 50, 58, 2, inkBlack);
-            DrawOutlineRect(tNotice, 102, 30, 52, 46, 2, inkBlack);
-            DrawPixelText(tNotice, "II", 118, 58, 2, inkBlack);
-            DrawOutlineRect(tNotice, 176, 30, 52, 46, 2, inkBlack);
-            DrawPixelText(tNotice, "III", 190, 58, 2, inkBlack);
-            SaveTexAsset("Assets/Textures/Tex_Sign_PowerNotice.png", tNotice);
+            // 1A. Zone 1 Auxiliary Bus Log — FRONT (512x512 crisp high-contrast sheet)
+            var tNoticeFront = MakeGrainedTex(512, 512, paperBase, paperDark, 101);
+            DrawOutlineRect(tNoticeFront, 12, 12, 488, 488, 3, paperDark);
+            DrawPixelText(tNoticeFront, "AUX BUS LOG - SHEET 4", 28, 466, 3, inkBlack);
+            DrawPixelText(tNoticeFront, "[FRONT: COLD-START]", 28, 412, 3, inkRust);
+            DrawPixelText(tNoticeFront, "1. SEAT FUSES STRICTLY", 28, 344, 3, inkBlack);
+            DrawPixelText(tNoticeFront, "   FROM LOWEST AMPERAGE", 28, 304, 3, inkBlack);
+            DrawPixelText(tNoticeFront, "   TO HIGHEST AMPERAGE.", 28, 264, 3, inkBlack);
+            DrawPixelText(tNoticeFront, "2. HIGHER LOAD FIRST", 28, 196, 3, inkBlack);
+            DrawPixelText(tNoticeFront, "   WILL TRIP BREAKER.", 28, 156, 3, inkBlack);
+            DrawPixelText(tNoticeFront, "(FLIP FOR BAY MAP >>)", 28, 66, 3, inkRust);
+            SaveTexAsset("Assets/Textures/Tex_Sign_PowerNotice.png", tNoticeFront);
 
-            // 2. Zone 3 Cipher Clipboard (256x256 aged paper)
-            var tClip = MakeGrainedTex(256, 256, paperBase, paperDark, 202);
-            DrawPixelText(tClip, "SHIFT LOG #19", 16, 232, 2, inkBlack);
-            DrawPixelText(tClip, "GATE C RE-KEYED", 16, 200, 2, inkRust);
-            DrawPixelText(tClip, "1: BLU - YEL", 16, 146, 2, inkBlack);
-            DrawPixelText(tClip, "2: RED + RED", 16, 112, 2, inkBlack);
-            DrawPixelText(tClip, "3: PUMP GAUGES", 16, 78, 2, inkBlack);
-            SaveTexAsset("Assets/Textures/Tex_Sign_ClipboardNote.png", tClip);
+            // 1B. Zone 1 Auxiliary Bus Log — BACK SIDE (512x512 wiring bay map)
+            var tNoticeBack = MakeGrainedTex(512, 512, paperBase, paperDark, 109);
+            DrawOutlineRect(tNoticeBack, 12, 12, 488, 488, 3, paperDark);
+            DrawPixelText(tNoticeBack, "AUX BUS LOG - BACK SIDE", 28, 466, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "[BAY WIRING DIAGRAM]", 28, 412, 3, inkRust);
+            DrawPixelText(tNoticeBack, "- CENTER (II) = MOTOR", 28, 344, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "- RIGHT (III) = COOLANT", 28, 304, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "- LEFT (I)  = REMAINDER", 28, 264, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "PULL MASTER LEVER LAST.", 28, 206, 3, inkRust);
+            DrawOutlineRect(tNoticeBack, 56, 86, 108, 84, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "I", 101, 140, 3, inkBlack);
+            DrawOutlineRect(tNoticeBack, 202, 86, 108, 84, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "II", 238, 140, 3, inkBlack);
+            DrawOutlineRect(tNoticeBack, 348, 86, 108, 84, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "III", 375, 140, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "(FLIP TO FRONT <<)", 28, 50, 3, inkRust);
+            SaveTexAsset("Assets/Textures/Tex_Sign_PowerNotice_Back.png", tNoticeBack);
+
+            // 2A. Zone 3 Shift Log Clipboard — FRONT (512x512)
+            var tClipFront = MakeGrainedTex(512, 512, paperBase, paperDark, 202);
+            DrawOutlineRect(tClipFront, 12, 12, 488, 488, 3, paperDark);
+            DrawPixelText(tClipFront, "SHIFT LOG #19", 28, 466, 3, inkBlack);
+            DrawPixelText(tClipFront, "[GATE C RE-KEYED]", 28, 412, 3, inkRust);
+            DrawPixelText(tClipFront, "OLD WALL CODE LEAKED.", 28, 344, 3, inkBlack);
+            DrawPixelText(tClipFront, "RE-KEYED 3-DIAL LOCK", 28, 304, 3, inkBlack);
+            DrawPixelText(tClipFront, "USING COOLING PIPES", 28, 264, 3, inkBlack);
+            DrawPixelText(tClipFront, "AND PUMP CHAMBER.", 28, 224, 3, inkBlack);
+            DrawPixelText(tClipFront, "(FLIP FOR FORMULA >>)", 28, 66, 3, inkRust);
+            SaveTexAsset("Assets/Textures/Tex_Sign_ClipboardNote.png", tClipFront);
+
+            // 2B. Zone 3 Shift Log Clipboard — BACK (512x512)
+            var tClipBack = MakeGrainedTex(512, 512, paperBase, paperDark, 209);
+            DrawOutlineRect(tClipBack, 12, 12, 488, 488, 3, paperDark);
+            DrawPixelText(tClipBack, "GATE C FORMULA", 28, 466, 3, inkBlack);
+            DrawPixelText(tClipBack, "[3-WHEEL PADLOCK]", 28, 412, 3, inkRust);
+            DrawPixelText(tClipBack, "1ST DIAL: BLU - YEL", 28, 324, 3, inkBlack);
+            DrawPixelText(tClipBack, "2ND DIAL: RED + RED", 28, 264, 3, inkBlack);
+            DrawPixelText(tClipBack, "3RD DIAL: PUMP GAUGES", 28, 204, 3, inkBlack);
+            DrawPixelText(tClipBack, "(FLIP TO FRONT <<)", 28, 66, 3, inkRust);
+            SaveTexAsset("Assets/Textures/Tex_Sign_ClipboardNote_Back.png", tClipBack);
 
             // 3. Zone 4 Hatch Plaque (256x128 dark engraved metal)
             var tPlaque = MakeGrainedTex(256, 128, metalBase, metalEdge, 303);
@@ -300,7 +364,9 @@ namespace BunkerEscape.Editor
 
             AssetDatabase.Refresh();
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_PowerNotice.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_PowerNotice_Back.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_ClipboardNote.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_ClipboardNote_Back.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_HatchPlaque.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_WorkbenchMat.png", ImportAssetOptions.ForceUpdate);
         }
@@ -357,12 +423,14 @@ namespace BunkerEscape.Editor
             ['G'] = new[] { ".####", "#....", "#....", "#.###", "#...#", "#...#", ".####" },
             ['H'] = new[] { "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" },
             ['I'] = new[] { "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####" },
+            ['J'] = new[] { "..###", "...#.", "...#.", "...#.", "#..#.", "#..#.", ".##.." },
             ['K'] = new[] { "#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#" },
             ['L'] = new[] { "#....", "#....", "#....", "#....", "#....", "#....", "#####" },
             ['M'] = new[] { "#...#", "##.##", "#.#.#", "#...#", "#...#", "#...#", "#...#" },
             ['N'] = new[] { "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#" },
             ['O'] = new[] { ".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###." },
             ['P'] = new[] { "####.", "#...#", "#...#", "####.", "#....", "#....", "#...." },
+            ['Q'] = new[] { ".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#" },
             ['R'] = new[] { "####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#" },
             ['S'] = new[] { ".####", "#....", "#....", ".###.", "....#", "....#", "####." },
             ['T'] = new[] { "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.." },
@@ -371,12 +439,22 @@ namespace BunkerEscape.Editor
             ['W'] = new[] { "#...#", "#...#", "#...#", "#...#", "#.#.#", "##.##", "#...#" },
             ['X'] = new[] { "#...#", ".#.#.", "..#..", "..#..", "..#..", ".#.#.", "#...#" },
             ['Y'] = new[] { "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#..", "..#.." },
+            ['Z'] = new[] { "#####", "....#", "...#.", "..#..", ".#...", "#....", "#####" },
             ['0'] = new[] { ".###.", "#..##", "#.#.#", "#.#.#", "##..#", "#...#", ".###." },
             ['1'] = new[] { "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###." },
             ['2'] = new[] { ".###.", "#...#", "....#", "..##.", ".#...", "#....", "#####" },
             ['3'] = new[] { "####.", "....#", "....#", ".###.", "....#", "....#", "####." },
             ['4'] = new[] { "#...#", "#...#", "#...#", "#####", "....#", "....#", "....#" },
+            ['5'] = new[] { "#####", "#....", "####.", "....#", "....#", "#...#", ".###." },
+            ['6'] = new[] { ".###.", "#....", "#....", "####.", "#...#", "#...#", ".###." },
+            ['7'] = new[] { "#####", "....#", "...#.", "..#..", ".#...", ".#...", ".#..." },
+            ['8'] = new[] { ".###.", "#...#", "#...#", ".###.", "#...#", "#...#", ".###." },
             ['9'] = new[] { ".###.", "#...#", "#...#", ".####", "....#", "....#", "####." },
+            ['.'] = new[] { ".....", ".....", ".....", ".....", ".....", "..#..", "..#.." },
+            [','] = new[] { ".....", ".....", ".....", ".....", "..#..", "..#..", ".#..." },
+            ['('] = new[] { "...#.", "..#..", ".#...", ".#...", ".#...", "..#..", "...#." },
+            [')'] = new[] { ".#...", "..#..", "...#.", "...#.", "...#.", "..#..", ".#..." },
+            ['<'] = new[] { "...#.", "..#..", ".#...", "#....", ".#...", "..#..", "...#." },
             [':'] = new[] { ".....", "..#..", "..#..", ".....", "..#..", "..#..", "....." },
             ['>'] = new[] { ".#...", "..#..", "...#.", "....#", "...#.", "..#..", ".#..." },
             ['='] = new[] { ".....", ".....", "#####", ".....", "#####", ".....", "....." },
@@ -385,6 +463,7 @@ namespace BunkerEscape.Editor
             ['#'] = new[] { ".#.#.", "#####", ".#.#.", ".#.#.", "#####", ".#.#.", "....." },
             ['['] = new[] { ".###.", ".#...", ".#...", ".#...", ".#...", ".#...", ".###." },
             [']'] = new[] { ".###.", "...#.", "...#.", "...#.", "...#.", "...#.", ".###." },
+            ['/'] = new[] { "....#", "...#.", "...#.", "..#..", ".#...", ".#...", "#...." },
             [' '] = new[] { ".....", ".....", ".....", ".....", ".....", ".....", "....." }
         };
 

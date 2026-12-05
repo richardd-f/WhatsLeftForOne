@@ -15,8 +15,12 @@ namespace BunkerEscape.UI
         [SerializeField] private UnityEngine.UI.Image[] slotSelectionBorders;
         [SerializeField] private TMPro.TextMeshProUGUI itemTitleText;
         [SerializeField] private TMPro.TextMeshProUGUI itemDescText;
+        [SerializeField] private UnityEngine.UI.Button readDocumentButton;
         [SerializeField] private UnityEngine.UI.Button closeButton;
         [SerializeField] private TMPro.TextMeshProUGUI combineFeedbackText;
+        [SerializeField] private NoteOverlayController noteOverlay;
+        [SerializeField] private Texture2D auxBusLogFront;
+        [SerializeField] private Texture2D auxBusLogBack;
 
         [SerializeField] private Sprite redFuseIcon;
         [SerializeField] private Sprite yellowFuseIcon;
@@ -24,6 +28,7 @@ namespace BunkerEscape.UI
         [SerializeField] private Sprite handwheelIcon;
         [SerializeField] private Sprite lockingPinIcon;
         [SerializeField] private Sprite repairedWheelIcon;
+        [SerializeField] private Sprite paperNoteIcon;
 
         private static readonly Color SelectedSlotTint = new Color(0.18f, 0.19f, 0.16f, 1f);
 
@@ -37,7 +42,11 @@ namespace BunkerEscape.UI
             TMPro.TextMeshProUGUI titleTmp,
             TMPro.TextMeshProUGUI descTmp,
             UnityEngine.UI.Button closeBtn,
-            TMPro.TextMeshProUGUI feedbackTmp)
+            TMPro.TextMeshProUGUI feedbackTmp,
+            NoteOverlayController noteCtrl = null,
+            UnityEngine.UI.Button readDocBtn = null,
+            Texture2D busFront = null,
+            Texture2D busBack = null)
         {
             inventory = inv;
             hud = hudCtrl;
@@ -49,6 +58,10 @@ namespace BunkerEscape.UI
             itemDescText = descTmp;
             closeButton = closeBtn;
             combineFeedbackText = feedbackTmp;
+            noteOverlay = noteCtrl;
+            readDocumentButton = readDocBtn;
+            auxBusLogFront = busFront;
+            auxBusLogBack = busBack;
         }
 
         public void RegisterIcon(string key, Sprite sprite)
@@ -62,6 +75,7 @@ namespace BunkerEscape.UI
                 case "Icon_Handwheel": handwheelIcon = sprite; break;
                 case "Icon_LockingPin": lockingPinIcon = sprite; break;
                 case "Icon_RepairedWheel": repairedWheelIcon = sprite; break;
+                case "Icon_PaperNote": paperNoteIcon = sprite; break;
             }
         }
 
@@ -75,6 +89,7 @@ namespace BunkerEscape.UI
                 InventoryItemId.DetachedHandwheel => handwheelIcon,
                 InventoryItemId.LockingPin => lockingPinIcon,
                 InventoryItemId.RepairedHatchWheel => repairedWheelIcon,
+                InventoryItemId.AuxBusLog => paperNoteIcon,
                 _ => null
             };
         }
@@ -89,8 +104,34 @@ namespace BunkerEscape.UI
                     if (slotButtons[i] != null) slotButtons[i].onClick.AddListener(() => OnInventorySlotClicked(idx));
                 }
             }
+            if (readDocumentButton != null) readDocumentButton.onClick.AddListener(OpenAuxBusLogFromInventory);
             if (closeButton != null) closeButton.onClick.AddListener(Close);
             gameObject.SetActive(false);
+        }
+
+        public void OpenAuxBusLogFromGameplay()
+        {
+            if (noteOverlay == null) return;
+            noteOverlay.OpenPages(
+                "AUXILIARY BUS LOG — SHEET 4",
+                new[] { auxBusLogFront, auxBusLogBack },
+                new[] { "FRONT (1 / 2)", "BACK (2 / 2)" });
+        }
+
+        private void OpenAuxBusLogFromInventory()
+        {
+            if (noteOverlay == null) return;
+            gameObject.SetActive(false);
+            noteOverlay.OpenPages(
+                "AUXILIARY BUS LOG — SHEET 4",
+                new[] { auxBusLogFront, auxBusLogBack },
+                new[] { "FRONT (1 / 2)", "BACK (2 / 2)" },
+                () =>
+                {
+                    gameObject.SetActive(true);
+                    RefreshView();
+                    GameFlowManager.Instance?.SetState(GameState.InventoryOverlay);
+                });
         }
 
         public void Open(bool workbenchContext)
@@ -99,8 +140,8 @@ namespace BunkerEscape.UI
             {
                 combineFeedbackText.color = RetroPalette.AccentOchre;
                 combineFeedbackText.text = workbenchContext
-                    ? "Workbench Ready — Click two compatible parts in sequence to assemble."
-                    : "Click an item to hold it. Click two compatible parts in sequence to combine.";
+                    ? "Workbench Ready — Click two parts to assemble."
+                    : "Select an item to hold it, or click two parts to combine.";
             }
             gameObject.SetActive(true);
             RefreshView();
@@ -216,6 +257,11 @@ namespace BunkerEscape.UI
                         }
                     }
                 }
+            }
+
+            if (readDocumentButton != null)
+            {
+                readDocumentButton.gameObject.SetActive(selected == InventoryItemId.AuxBusLog);
             }
 
             if (selected != InventoryItemId.None)

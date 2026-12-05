@@ -10,7 +10,8 @@ namespace BunkerEscape.Gameplay
         DetachedHandwheel = 3,
         LockingPin = 4,
         RepairedHatchWheel = 5,
-        BlueFuse = 6
+        BlueFuse = 6,
+        AuxBusLog = 7
     }
 
     public readonly struct ItemMetadata
@@ -65,6 +66,11 @@ namespace BunkerEscape.Gameplay
                     "Assembled watertight hatch handwheel with steel locking pin secured. Ready to mount onto the overhead escape hatch spindle.",
                     "Icon_RepairedWheel",
                     new Color(0.42f, 0.72f, 0.38f, 1f)),
+                InventoryItemId.AuxBusLog => new ItemMetadata(
+                    "Auxiliary Bus Log",
+                    "Crumpled two-sided maintenance log found beneath the supply shelf. Click READ PAPER (or press [F] while holding) to flip and read both sides.",
+                    "Icon_PaperNote",
+                    new Color(0.84f, 0.78f, 0.62f, 1f)),
                 _ => new ItemMetadata("", "", "", Color.clear)
             };
         }

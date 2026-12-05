@@ -91,6 +91,18 @@ namespace BunkerEscape.Gameplay
 
             HandleQuickItemSwitch(kb);
 
+            if (inventory != null && inventory.SelectedItem == InventoryItemId.AuxBusLog)
+            {
+                var mouse = Mouse.current;
+                bool readPressed = kb.fKey.wasPressedThisFrame || (mouse != null && mouse.leftButton.wasPressedThisFrame);
+                if (readPressed && inventoryUI != null)
+                {
+                    if (hud != null) hud.SetInteractPrompt(string.Empty, false);
+                    inventoryUI.OpenAuxBusLogFromGameplay();
+                    return;
+                }
+            }
+
             UpdateRaycast();
 
             if (kb.eKey.wasPressedThisFrame && _currentTarget != null && _currentTarget.CanInteract(this))

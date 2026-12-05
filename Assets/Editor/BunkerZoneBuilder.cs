@@ -161,13 +161,11 @@ namespace BunkerEscape.Editor
             AddPickupSphere(redFuseObj);
             redFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.RedFuse);
 
-            var noticeObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", z1, new Vector3(-2.79f, 1.48f, 4.10f), new Vector3(0f, 90f, 0f), mats["SignNotice"], true, "Z1_PowerNotice");
-            EnsureNoteColliderThickness(noticeObj);
-            noticeObj.AddComponent<ReadableNoteInteractable>().Configure(
-                "Inspect Emergency Bus Log",
-                "AUXILIARY BUS LOG — SHEET 4",
-                "COLD-START PROCEDURE:\n1. Seat cartridges strictly from LOWEST amperage to HIGHEST (higher draw first trips the breaker).\n2. Heavy MOTOR bus belongs strictly in CENTER Bay (II).\n3. COOLANT line occupies FAR-RIGHT Bay (III).\n4. Once all three bays are seated in order, pull the Master Breaker Lever.",
-                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_PowerNotice.png"));
+            // Dropped 2-sided Auxiliary Bus Log paper resting face-up on floor slab (top Y=0.10) at bottom of Supply Shelf
+            var auxLogObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", z1, new Vector3(-2.14f, 0.108f, 1.46f), new Vector3(-90f, 75f, 0f), mats["SignNotice"], true, "Pickup_AuxBusLog");
+            auxLogObj.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
+            AddPickupSphere(auxLogObj, 0.28f);
+            auxLogObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.AuxBusLog);
 
             // Openable East-facing Fuse Panel with interior dark backboard, 3 selectable bays (Left=I, Center=II, Right=III), and enclosed lever
             var fuseBody = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_FuseBox_Body", z1, new Vector3(-2.68f, 1.05f, 3.10f), new Vector3(0f, 90f, 0f), mats["SteelOlive"], false, "Z1_FuseBox");
@@ -429,8 +427,12 @@ namespace BunkerEscape.Editor
             clipObj.AddComponent<ReadableNoteInteractable>().Configure(
                 "Read Maintenance Shift Log",
                 "SHIFT LOG #19 — GATE C RE-KEYED",
-                "Old wall sequence leaked. New 3-dial padlock combination:\n- 1st dial: BLUE pipe minus YELLOW pipe\n- 2nd dial: RED pipe plus RED pipe\n- 3rd dial: Total pressure gauges in the pump room below",
-                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_ClipboardNote.png"));
+                new[]
+                {
+                    AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_ClipboardNote.png"),
+                    AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_ClipboardNote_Back.png")
+                },
+                new[] { "FRONT (1 / 2)", "BACK (2 / 2)" });
 
             // Security Gate C + 3-Wheel Combination Lock on East Partition (X = 3.05, Z = 8.0)
             var gateObj = BunkerAssetFactory.SpawnSubMesh(FbxGate, "SecurityGate_Mesh", z3, new Vector3(3.05f, 3.5f, 8.0f), new Vector3(0f, 90f, 0f), mats["WireMesh"], true, "SecurityGate_C");
@@ -483,8 +485,8 @@ namespace BunkerEscape.Editor
             plaque.AddComponent<ReadableNoteInteractable>().Configure(
                 "Read Hatch Inspection Plaque",
                 "OVERHEAD ESCAPE HATCH — OUT OF SERVICE",
-                "Handwheel sheared off spindle during pressure test. Spare wheel stored behind northeast ballast crate; retaining shear-pin locked in south wall cabinet. Wheel slips freely unless pinned through its bore before mounting.",
-                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_HatchPlaque.png"));
+                new[] { AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_HatchPlaque.png") },
+                new[] { "ENGRAVED PLAQUE" });
 
             // Also place an easy-reach hatch trigger collider at eye height on the stub ladder so pressing E either at ladder or ceiling spindle works cleanly
             var reachCol = stubLadder.AddComponent<BoxCollider>();
@@ -589,11 +591,12 @@ namespace BunkerEscape.Editor
             GameObject visWheel = SpawnHeldVisual(FbxP4A, "Puzzle4_DetachedWheel", "Held_DetachedWheel", grip, new Vector3(55f, -35f, 15f), 0.36f, mats["SteelRed"]);
             GameObject visPin = SpawnHeldVisual(FbxP4B, "Puzzle4_LockingPin", "Held_LockingPin", grip, new Vector3(32f, -32f, 24f), 1.05f, mats["SteelDark"]);
             GameObject visRepaired = SpawnHeldVisual(FbxP4Repaired, "Puzzle4_RepairedWheel", "Held_RepairedWheel", grip, new Vector3(55f, -35f, 15f), 0.36f, mats["KitWheel"]);
+            GameObject visAuxLog = SpawnHeldVisual(FbxP1, "Puzzle1_PowerNotice", "Held_AuxBusLog", grip, new Vector3(-28f, 165f, 8f), 0.48f, mats["SignNotice"]);
 
             var fillLight = CreatePointLight(rigRoot, "HeldItemFillLight", new Vector3(-0.10f, 0.22f, -0.10f), new Color(1f, 0.94f, 0.85f, 1f), 0.24f, 1.0f);
 
             var held = playerGo.AddComponent<FirstPersonHeldItem>();
-            held.Configure(inv, rigRoot, armRoot.gameObject, visRed, visYellow, visBlue, visWheel, visPin, visRepaired, fillLight);
+            held.Configure(inv, rigRoot, armRoot.gameObject, visRed, visYellow, visBlue, visWheel, visPin, visRepaired, fillLight, visAuxLog);
             return held;
         }
 
