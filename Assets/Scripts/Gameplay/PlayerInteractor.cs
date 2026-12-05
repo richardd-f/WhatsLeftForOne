@@ -94,29 +94,48 @@ namespace BunkerEscape.Gameplay
             }
 
             HandleQuickItemSwitch(kb);
+            UpdateRaycast();
 
-            if (inventory != null && inventory.SelectedItem == InventoryItemId.AuxBusLog)
+            if (kb.fKey.wasPressedThisFrame)
             {
-                var mouse = Mouse.current;
-                bool readPressed = kb.fKey.wasPressedThisFrame || (mouse != null && mouse.leftButton.wasPressedThisFrame);
-                if (readPressed && inventoryUI != null)
+                if (_currentTarget is Interactables.Zone4LadderAssembly ladderAsm && ladderAsm.CanTakeBoundLadder(this))
+                {
+                    HasInteractedOnce = true;
+                    ladderAsm.TakeBoundLadder(this);
+                    return;
+                }
+                if (_currentTarget is LadderInteractable ladder && ladder.CanTake(this))
+                {
+                    HasInteractedOnce = true;
+                    ladder.TakeLadder(this);
+                    return;
+                }
+                if (inventory != null && inventory.SelectedItem == InventoryItemId.AuxBusLog && inventoryUI != null)
                 {
                     if (hud != null) hud.SetInteractPrompt(string.Empty, false);
                     inventoryUI.OpenAuxBusLogFromGameplay();
                     return;
                 }
+                if (inventory != null && inventory.SelectedItem == InventoryItemId.UVFlashlight && heldItem != null)
+                {
+                    heldItem.ToggleUVLight();
+                    return;
+                }
             }
-            else if (inventory != null && inventory.SelectedItem == InventoryItemId.UVFlashlight && heldItem != null)
+
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
             {
-                var mouse = Mouse.current;
-                bool togglePressed = kb.fKey.wasPressedThisFrame || (mouse != null && mouse.leftButton.wasPressedThisFrame);
-                if (togglePressed)
+                if (inventory != null && inventory.SelectedItem == InventoryItemId.AuxBusLog && inventoryUI != null)
+                {
+                    if (hud != null) hud.SetInteractPrompt(string.Empty, false);
+                    inventoryUI.OpenAuxBusLogFromGameplay();
+                    return;
+                }
+                if (inventory != null && inventory.SelectedItem == InventoryItemId.UVFlashlight && heldItem != null)
                 {
                     heldItem.ToggleUVLight();
                 }
             }
-
-            UpdateRaycast();
 
             if (kb.eKey.wasPressedThisFrame && _currentTarget != null && _currentTarget.CanInteract(this))
             {

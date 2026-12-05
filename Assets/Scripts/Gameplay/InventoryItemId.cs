@@ -12,7 +12,10 @@ namespace BunkerEscape.Gameplay
         RepairedHatchWheel = 5,
         BlueFuse = 6,
         AuxBusLog = 7,
-        UVFlashlight = 8
+        UVFlashlight = 8,
+        SingleLadder = 9,
+        SteelWire = 10,
+        DoubleSidedLadder = 11
     }
 
     public readonly struct ItemMetadata
@@ -77,6 +80,21 @@ namespace BunkerEscape.Gameplay
                     "Compact ultraviolet flashlight. Press [F] or Left-Click while holding to toggle.",
                     "Icon_UVFlashlight",
                     new Color(0.58f, 0.42f, 0.96f, 1f)),
+                InventoryItemId.SingleLadder => new ItemMetadata(
+                    "Aluminum Ladder",
+                    "Single-sided 5-meter aluminum access ladder.",
+                    "Icon_SingleLadder",
+                    new Color(0.76f, 0.78f, 0.78f, 1f)),
+                InventoryItemId.SteelWire => new ItemMetadata(
+                    "Steel Wire",
+                    "Coiled bundle of heavy-gauge braided steel tie wire.",
+                    "Icon_SteelWire",
+                    new Color(0.62f, 0.64f, 0.66f, 1f)),
+                InventoryItemId.DoubleSidedLadder => new ItemMetadata(
+                    "Double-Sided Ladder",
+                    "Freestanding A-frame ladder bound together with steel wire.",
+                    "Icon_DoubleLadder",
+                    new Color(0.72f, 0.80f, 0.74f, 1f)),
                 _ => new ItemMetadata("", "", "", Color.clear)
             };
         }

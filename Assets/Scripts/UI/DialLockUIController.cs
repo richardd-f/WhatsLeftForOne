@@ -123,7 +123,7 @@ namespace BunkerEscape.UI
                 }
                 if (drumMeshes != null && i < drumMeshes.Length && drumMeshes[i] != null)
                 {
-                    drumMeshes[i].localRotation = Quaternion.Euler(0f, _digits[i] * 36f, 0f);
+                    drumMeshes[i].localRotation = Quaternion.Euler(_digits[i] * 36f, 0f, 0f);
                 }
             }
         }

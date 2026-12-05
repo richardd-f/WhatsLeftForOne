@@ -13,8 +13,10 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private float topExitYaw = 180f;
         [SerializeField] private float bottomExitYaw = 180f;
         [SerializeField] private float climbDuration = 2.0f;
+        [SerializeField] private bool isTakeable = true;
 
         private bool _isTopApproach;
+        private bool _taken;
 
         public void ConfigureTwoWay(
             Vector3 bottomMount,
@@ -24,7 +26,8 @@ namespace BunkerEscape.Gameplay
             float facingYaw = 0f,
             float exitTopYaw = 180f,
             float exitBottomYaw = 180f,
-            float duration = 2.0f)
+            float duration = 2.0f,
+            bool takeable = true)
         {
             mountBottomPos = bottomMount;
             mountTopPos = topMount;
@@ -34,17 +37,39 @@ namespace BunkerEscape.Gameplay
             topExitYaw = exitTopYaw;
             bottomExitYaw = exitBottomYaw;
             climbDuration = duration;
+            isTakeable = takeable;
         }
 
+        public bool CanTake(PlayerInteractor interactor) =>
+            isTakeable && !_taken &&
+            interactor != null &&
+            interactor.transform.position.y > 2.0f &&
+            interactor.Inventory != null &&
+            !interactor.Inventory.HasItem(InventoryItemId.SingleLadder);
+
         public string PromptText => _isTopApproach
-            ? "[E] Climb Down Ladder to Pump Chamber"
+            ? (isTakeable && !_taken
+                ? "[E] Climb Down Ladder  •  [F] Take Ladder"
+                : "[E] Climb Down Ladder to Pump Chamber")
             : "[E] Climb Ladder to Upper Mezzanine";
 
         public bool CanInteract(PlayerInteractor interactor)
         {
-            if (interactor.Controller == null || interactor.Controller.IsAutoMoving) return false;
+            if (_taken || interactor.Controller == null || interactor.Controller.IsAutoMoving) return false;
             _isTopApproach = interactor.transform.position.y > 2.0f;
             return true;
+        }
+
+        public void TakeLadder(PlayerInteractor interactor)
+        {
+            if (!CanTake(interactor)) return;
+            if (interactor.Inventory.AddItem(InventoryItemId.SingleLadder))
+            {
+                _taken = true;
+                if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.38f);
+                interactor.Hud?.SetInteractPrompt(string.Empty, false);
+                gameObject.SetActive(false);
+            }
         }
 
         public void Interact(PlayerInteractor interactor)

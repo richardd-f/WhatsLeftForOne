@@ -37,9 +37,13 @@ namespace BunkerEscape.Gameplay
         {
             if (_unlocked) return;
             _unlocked = true;
-            if (lockVisualRoot != null) lockVisualRoot.SetActive(false);
+            if (lockVisualRoot != null)
+            {
+                foreach (var r in lockVisualRoot.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+                foreach (var c in lockVisualRoot.GetComponentsInChildren<Collider>(true)) c.enabled = false;
+            }
             if (gateBlocker != null) gateBlocker.enabled = false;
-            if (gateLeaf != null) _gateTargetRot = gateLeaf.localRotation * Quaternion.Euler(0f, 95f, 0f);
+            if (gateLeaf != null) _gateTargetRot = gateLeaf.localRotation * Quaternion.Euler(0f, 85f, 0f);
 
             if (GameFlowManager.Instance != null)
             {

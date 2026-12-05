@@ -60,6 +60,9 @@ namespace BunkerEscape.Editor
             EnsureWheelIcon("Icon_RepairedWheel", new Color(0.38f, 0.72f, 0.34f, 1f), true, sprites);
             EnsurePaperIcon("Icon_PaperNote", sprites);
             EnsureUVFlashlightIcon("Icon_UVFlashlight", sprites);
+            EnsureLadderIcon("Icon_SingleLadder", false, sprites);
+            EnsureWireIcon("Icon_SteelWire", sprites);
+            EnsureLadderIcon("Icon_DoubleLadder", true, sprites);
 
             AssetDatabase.Refresh();
             foreach (string key in new List<string>(sprites.Keys))
@@ -288,6 +291,61 @@ namespace BunkerEscape.Editor
                     if (d >= 23 && d <= 28 && diff <= 4) c = head;
                     if (d >= 27 && d <= 30 && diff <= 3) c = uvLens;
                     if (d >= 31 && diff <= 4) c = beam;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsureLadderIcon(string name, bool doubleSided, Dictionary<string, Sprite> map)
+        {
+            int s = 24;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            Color alum = new Color(0.76f, 0.79f, 0.78f, 1f);
+            Color wire = new Color(0.86f, 0.68f, 0.22f, 1f);
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Color c = Color.clear;
+                    if (!doubleSided)
+                    {
+                        bool railL = x >= 6 && x <= 7 && y >= 2 && y <= 21;
+                        bool railR = x >= 16 && x <= 17 && y >= 2 && y <= 21;
+                        bool rung = (y == 5 || y == 10 || y == 15 || y == 20) && x >= 7 && x <= 16;
+                        if (railL || railR || rung) c = alum;
+                    }
+                    else
+                    {
+                        int lx = Mathf.RoundToInt(4 + (y - 2) * 0.35f);
+                        int rx = Mathf.RoundToInt(19 - (y - 2) * 0.35f);
+                        bool legL = y >= 2 && y <= 21 && Mathf.Abs(x - lx) <= 1;
+                        bool legR = y >= 2 && y <= 21 && Mathf.Abs(x - rx) <= 1;
+                        bool brace = y == 10 && x >= 7 && x <= 16;
+                        if (legL || legR || brace) c = alum;
+                        if (y >= 19 && y <= 21 && x >= 10 && x <= 13) c = wire;
+                    }
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
+        private static void EnsureWireIcon(string name, Dictionary<string, Sprite> map)
+        {
+            int s = 24;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            Color metal = new Color(0.62f, 0.65f, 0.68f, 1f);
+            Color tie = new Color(0.40f, 0.43f, 0.46f, 1f);
+            float cx = 11.5f, cy = 11.5f;
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x, y), new Vector2(cx, cy));
+                    Color c = Color.clear;
+                    if (d <= 9.5f && d >= 5.0f) c = d >= 7.2f ? metal : tie;
+                    if (x >= 16 && x <= 21 && y >= 15 && y <= 17) c = metal;
                     tex.SetPixel(x, y, c);
                 }
             }

@@ -552,12 +552,41 @@ namespace BunkerEscape.Editor
             spindleTrigger.size = new Vector3(0.95f, 0.35f, 0.95f);
             spindleTrigger.isTrigger = true;
             var repairedWheelVis = BunkerAssetFactory.SpawnSubMesh(FbxP4Repaired, "Puzzle4_RepairedWheel", z4, new Vector3(5.6f, 6.76f, 8.0f), Vector3.zero, mats["KitWheel"], false, "Z4_MountedWheel");
-            var hatchComp = spindle.AddComponent<EscapeHatchInteractable>();
-            hatchComp.Configure(repairedWheelVis, hatchLid.transform);
 
-            // Hatch instruction plaque + stub ladder beneath hatch
-            var stubLadder = BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_HatchStub", z4, new Vector3(5.6f, 3.5f, 8.35f), Vector3.zero, mats["KitLadder"], true, "Z4_HatchLadder");
-            BunkerAssetFactory.PlaceBottomAt(stubLadder, 3.5f);
+            // Center Hatch A-Frame Ladder Placement Spot (required before overhead spindle can be reached)
+            var centerSpot = new GameObject("Z4_HatchCenterSpot");
+            centerSpot.transform.SetParent(z4, false);
+            centerSpot.transform.localPosition = new Vector3(5.60f, 3.50f, 8.00f);
+            var centerTrig = centerSpot.AddComponent<BoxCollider>();
+            centerTrig.center = new Vector3(0f, 0.48f, 0f);
+            centerTrig.size = new Vector3(1.35f, 0.95f, 1.35f);
+            centerTrig.isTrigger = true;
+            var centerPlacedVis = BuildAFrameDoubleLadder("Z4_PlacedDoubleLadder", centerSpot.transform, mats);
+            centerPlacedVis.SetActive(false);
+            var centerPlacement = centerSpot.AddComponent<Zone4LadderPlacement>();
+            centerPlacement.Configure(centerPlacedVis, centerTrig);
+
+            var hatchComp = spindle.AddComponent<EscapeHatchInteractable>();
+            hatchComp.Configure(repairedWheelVis, hatchLid.transform, centerPlacement);
+
+            // Side-wall 1-sided ladder station against North wall -> combine Zone 2 ladder + Steel Wire to make A-frame ladder
+            var asmStation = new GameObject("Z4_LadderAssembly");
+            asmStation.transform.SetParent(z4, false);
+            asmStation.transform.localPosition = new Vector3(4.45f, 3.50f, 10.55f);
+            var asmTrig = asmStation.AddComponent<BoxCollider>();
+            asmTrig.center = new Vector3(0f, 1.1f, 0.15f);
+            asmTrig.size = new Vector3(1.05f, 2.2f, 1.25f);
+            asmTrig.isTrigger = true;
+
+            var asmRoot = new GameObject("Z4_AssemblyRoot");
+            asmRoot.transform.SetParent(asmStation.transform, false);
+            var wallLadderB = BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_HatchStub", asmRoot.transform, new Vector3(0f, 0f, 0.58f), new Vector3(-16f, 0f, 0f), mats["KitLadder"], false, "Z4_SideLadder_B");
+            var wallLadderA = BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_HatchStub", asmRoot.transform, new Vector3(0f, 0f, -0.58f), new Vector3(16f, 0f, 0f), mats["KitLadder"], false, "Z4_SideLadder_A");
+            wallLadderA.SetActive(false);
+            var wireTie = BuildApexWireTie("Z4_AssemblyWireTie", asmRoot.transform, mats["SteelDark"]);
+            wireTie.SetActive(false);
+            asmStation.AddComponent<Zone4LadderAssembly>().Configure(wallLadderA, wireTie, asmRoot);
+
             var plaque = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_HatchInstructionPlaque", z4, new Vector3(8.30f, 5.15f, 8.0f), new Vector3(0f, -90f, 0f), mats["SignPlaque"], true, "Z4_HatchPlaque");
             EnsureNoteColliderThickness(plaque);
             plaque.AddComponent<ReadableNoteInteractable>().Configure(
@@ -579,6 +608,11 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.PlaceBottomAt(wbObj, 3.5f);
             BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WorkbenchMat", z4, new Vector3(5.80f, 4.545f, 5.70f), Vector3.zero, mats["SignWorkbenchMat"], false, "Z4_WorkbenchMat");
             wbObj.AddComponent<WorkbenchInteractable>();
+
+            // Coiled Steel Wire on top of Workbench
+            var wirePickup = BuildSteelWirePickup("Pickup_SteelWire", z4, new Vector3(5.32f, 4.55f, 5.65f), mats["SteelDark"]);
+            AddPickupSphere(wirePickup, 0.25f);
+            wirePickup.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.SteelWire);
 
             var tbBody = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WallToolbox_Body", z4, new Vector3(7.45f, 4.95f, 5.25f), Vector3.zero, mats["SteelRed"], true, "Z4_WallToolbox");
             var tbLid = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_WallToolbox_Lid", tbBody.transform, new Vector3(0f, 0.14f, 0.10f), Vector3.zero, mats["SteelRed"], false, "Z4_ToolboxLid");
@@ -664,6 +698,9 @@ namespace BunkerEscape.Editor
             GameObject visRepaired = SpawnHeldVisual(FbxP4Repaired, "Puzzle4_RepairedWheel", "Held_RepairedWheel", grip, new Vector3(55f, -35f, 15f), 0.36f, mats["KitWheel"]);
             GameObject visAuxLog = SpawnHeldVisual(FbxP1, "Puzzle1_PowerNotice", "Held_AuxBusLog", grip, new Vector3(-28f, 165f, 8f), 0.48f, mats["SignNotice"]);
             GameObject visUvTorch = SpawnHeldVisual(FbxAtmo, "Prop_PocketFlashlight", "Held_UVFlashlight", grip, new Vector3(6f, -12f, 0f), 1.35f, mats["SteelDark"]);
+            GameObject visSingleLadder = SpawnHeldVisual(FbxLadder, "Aluminum_Ladder_HatchStub", "Held_SingleLadder", grip, new Vector3(18f, -22f, 12f), 0.14f, mats["KitLadder"]);
+            GameObject visWire = BuildHeldWireVisual(grip, mats["SteelDark"]);
+            GameObject visDoubleLadder = BuildHeldDoubleLadderVisual(grip, mats);
 
             var uvSpotGo = new GameObject("UVFlashlightSpot");
             uvSpotGo.transform.SetParent(camTransform, false);
@@ -681,8 +718,94 @@ namespace BunkerEscape.Editor
             var fillLight = CreatePointLight(rigRoot, "HeldItemFillLight", new Vector3(-0.10f, 0.22f, -0.10f), new Color(1f, 0.94f, 0.85f, 1f), 0.24f, 1.0f);
 
             var held = playerGo.AddComponent<FirstPersonHeldItem>();
-            held.Configure(inv, rigRoot, armRoot.gameObject, visRed, visYellow, visBlue, visWheel, visPin, visRepaired, fillLight, visAuxLog, visUvTorch, uvSpot);
+            held.Configure(inv, rigRoot, armRoot.gameObject, visRed, visYellow, visBlue, visWheel, visPin, visRepaired, fillLight, visAuxLog, visUvTorch, uvSpot, visSingleLadder, visWire, visDoubleLadder);
             return held;
+        }
+
+        private static GameObject BuildAFrameDoubleLadder(string name, Transform parent, Dictionary<string, Material> mats)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_HatchStub", root.transform, new Vector3(0f, 0f, -0.58f), new Vector3(16f, 0f, 0f), mats["KitLadder"], false, name + "_LegS");
+            BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_HatchStub", root.transform, new Vector3(0f, 0f, 0.58f), new Vector3(-16f, 0f, 0f), mats["KitLadder"], false, name + "_LegN");
+            BuildApexWireTie(name + "_Wire", root.transform, mats["SteelDark"]);
+            return root;
+        }
+
+        private static GameObject BuildApexWireTie(string name, Transform parent, Material wireMat)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            float[] railX = { -0.35f, 0.35f };
+            for (int i = 0; i < railX.Length; i++)
+            {
+                var band = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                band.name = $"{name}_Band_{i}";
+                band.transform.SetParent(root.transform, false);
+                band.transform.localPosition = new Vector3(railX[i], 2.04f, 0f);
+                band.transform.localScale = new Vector3(0.14f, 0.14f, 0.22f);
+                Object.DestroyImmediate(band.GetComponent<Collider>());
+                band.GetComponent<Renderer>().sharedMaterial = wireMat;
+            }
+            return root;
+        }
+
+        private static GameObject BuildSteelWirePickup(string name, Transform parent, Vector3 pos, Material wireMat)
+        {
+            var root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = pos;
+            for (int i = 0; i < 2; i++)
+            {
+                var ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                ring.name = $"{name}_Coil_{i}";
+                ring.transform.SetParent(root.transform, false);
+                ring.transform.localPosition = new Vector3(0f, 0.014f + i * 0.024f, 0f);
+                ring.transform.localScale = i == 0 ? new Vector3(0.22f, 0.014f, 0.22f) : new Vector3(0.17f, 0.012f, 0.17f);
+                Object.DestroyImmediate(ring.GetComponent<Collider>());
+                ring.GetComponent<Renderer>().sharedMaterial = wireMat;
+            }
+            var strap = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            strap.name = $"{name}_Strap";
+            strap.transform.SetParent(root.transform, false);
+            strap.transform.localPosition = new Vector3(0.08f, 0.026f, 0f);
+            strap.transform.localScale = new Vector3(0.05f, 0.05f, 0.03f);
+            Object.DestroyImmediate(strap.GetComponent<Collider>());
+            strap.GetComponent<Renderer>().sharedMaterial = wireMat;
+            return root;
+        }
+
+        private static GameObject BuildHeldWireVisual(Transform grip, Material wireMat)
+        {
+            var holder = new GameObject("Held_SteelWire");
+            holder.transform.SetParent(grip, false);
+            var coil = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            coil.name = "Held_SteelWire_Coil";
+            coil.transform.SetParent(holder.transform, false);
+            coil.transform.localEulerAngles = new Vector3(52f, -20f, 15f);
+            coil.transform.localScale = new Vector3(0.13f, 0.025f, 0.13f);
+            Object.DestroyImmediate(coil.GetComponent<Collider>());
+            var r = coil.GetComponent<Renderer>();
+            r.sharedMaterial = wireMat;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            holder.SetActive(false);
+            return holder;
+        }
+
+        private static GameObject BuildHeldDoubleLadderVisual(Transform grip, Dictionary<string, Material> mats)
+        {
+            var holder = new GameObject("Held_DoubleLadder");
+            holder.transform.SetParent(grip, false);
+            holder.transform.localEulerAngles = new Vector3(16f, -25f, 10f);
+            var sub = BuildAFrameDoubleLadder("Held_AFrame_Inner", holder.transform, mats);
+            sub.transform.localScale = Vector3.one * 0.12f;
+            sub.transform.localPosition = new Vector3(0f, -0.12f, 0f);
+            foreach (var r in sub.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+            holder.SetActive(false);
+            return holder;
         }
 
         private static GameObject SpawnHeldVisual(

@@ -1,5 +1,6 @@
 using System.Collections;
 using BunkerEscape.Core;
+using BunkerEscape.Gameplay.Interactables;
 using UnityEngine;
 
 namespace BunkerEscape.Gameplay
@@ -8,14 +9,16 @@ namespace BunkerEscape.Gameplay
     {
         [SerializeField] private GameObject repairedWheelVisual;
         [SerializeField] private Transform hatchLid;
+        [SerializeField] private Zone4LadderPlacement requiredCenterLadder;
         private bool _triggered;
         private bool _cranking;
         private Quaternion _lidTargetRot;
 
-        public void Configure(GameObject mountedWheel, Transform lid)
+        public void Configure(GameObject mountedWheel, Transform lid, Zone4LadderPlacement centerLadder = null)
         {
             repairedWheelVisual = mountedWheel;
             hatchLid = lid;
+            requiredCenterLadder = centerLadder;
             if (repairedWheelVisual != null) repairedWheelVisual.SetActive(false);
         }
 
@@ -26,6 +29,11 @@ namespace BunkerEscape.Gameplay
         public void Interact(PlayerInteractor interactor)
         {
             if (_triggered) return;
+            if (requiredCenterLadder != null && !requiredCenterLadder.IsPlaced)
+            {
+                interactor.Hud?.ShowSubtitle("Too high to reach.", 2.6f);
+                return;
+            }
             var inv = interactor.Inventory;
 
             if (inv != null && inv.SelectedItem == InventoryItemId.RepairedHatchWheel)

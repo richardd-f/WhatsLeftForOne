@@ -21,6 +21,9 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private GameObject repairedWheelVisual;
         [SerializeField] private GameObject auxBusLogVisual;
         [SerializeField] private GameObject uvFlashlightVisual;
+        [SerializeField] private GameObject singleLadderVisual;
+        [SerializeField] private GameObject steelWireVisual;
+        [SerializeField] private GameObject doubleLadderVisual;
         [SerializeField] private Light heldFillLight;
         [SerializeField] private Light uvSpotLight;
 
@@ -60,7 +63,10 @@ namespace BunkerEscape.Gameplay
             Light fillLight,
             GameObject auxBusLog = null,
             GameObject uvFlashlight = null,
-            Light uvBeam = null)
+            Light uvBeam = null,
+            GameObject singleLadder = null,
+            GameObject steelWire = null,
+            GameObject doubleLadder = null)
         {
             inventory = inv;
             rigRoot = rig;
@@ -73,6 +79,9 @@ namespace BunkerEscape.Gameplay
             repairedWheelVisual = repairedWheel;
             auxBusLogVisual = auxBusLog;
             uvFlashlightVisual = uvFlashlight;
+            singleLadderVisual = singleLadder;
+            steelWireVisual = steelWire;
+            doubleLadderVisual = doubleLadder;
             heldFillLight = fillLight;
             uvSpotLight = uvBeam;
             CaptureBaseTransform();
@@ -177,6 +186,9 @@ namespace BunkerEscape.Gameplay
             bool holdingUV = show && selected == InventoryItemId.UVFlashlight;
             if (uvFlashlightVisual != null) uvFlashlightVisual.SetActive(holdingUV);
             if (uvSpotLight != null) uvSpotLight.enabled = holdingUV && _uvToggleOn;
+            if (singleLadderVisual != null) singleLadderVisual.SetActive(show && selected == InventoryItemId.SingleLadder);
+            if (steelWireVisual != null) steelWireVisual.SetActive(show && selected == InventoryItemId.SteelWire);
+            if (doubleLadderVisual != null) doubleLadderVisual.SetActive(show && selected == InventoryItemId.DoubleSidedLadder);
 
             if (show && playRaise)
             {

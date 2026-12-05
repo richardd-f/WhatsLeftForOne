@@ -31,6 +31,9 @@ namespace BunkerEscape.UI
         [SerializeField] private Sprite repairedWheelIcon;
         [SerializeField] private Sprite paperNoteIcon;
         [SerializeField] private Sprite uvFlashlightIcon;
+        [SerializeField] private Sprite singleLadderIcon;
+        [SerializeField] private Sprite steelWireIcon;
+        [SerializeField] private Sprite doubleLadderIcon;
 
         private static readonly Color SelectedSlotTint = new Color(0.18f, 0.19f, 0.16f, 1f);
 
@@ -81,6 +84,9 @@ namespace BunkerEscape.UI
                 case "Icon_RepairedWheel": repairedWheelIcon = sprite; break;
                 case "Icon_PaperNote": paperNoteIcon = sprite; break;
                 case "Icon_UVFlashlight": uvFlashlightIcon = sprite; break;
+                case "Icon_SingleLadder": singleLadderIcon = sprite; break;
+                case "Icon_SteelWire": steelWireIcon = sprite; break;
+                case "Icon_DoubleLadder": doubleLadderIcon = sprite; break;
             }
         }
 
@@ -96,6 +102,9 @@ namespace BunkerEscape.UI
                 InventoryItemId.RepairedHatchWheel => repairedWheelIcon,
                 InventoryItemId.AuxBusLog => paperNoteIcon,
                 InventoryItemId.UVFlashlight => uvFlashlightIcon,
+                InventoryItemId.SingleLadder => singleLadderIcon,
+                InventoryItemId.SteelWire => steelWireIcon,
+                InventoryItemId.DoubleSidedLadder => doubleLadderIcon,
                 _ => null
             };
         }
