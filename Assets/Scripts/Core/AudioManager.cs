@@ -8,11 +8,13 @@ namespace BunkerEscape.Core
         private AudioSource _ambiencePrimary;
         private AudioSource _ambienceSecondary;
         private AudioSource _sfxSource;
+        private AudioSource _loopSfxSource;
         private AudioSource _voiceSource;
 
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
         private float _primaryBaseGain = 0.65f;
         private float _secondaryBaseGain = 0.45f;
+        private float _loopSfxGain = 0.5f;
         private bool _isDucked;
 
         private void Awake()
@@ -20,6 +22,7 @@ namespace BunkerEscape.Core
             _ambiencePrimary = CreateSource("AmbiencePrimary", loop: true);
             _ambienceSecondary = CreateSource("AmbienceSecondary", loop: true);
             _sfxSource = CreateSource("SfxOneShot", loop: false);
+            _loopSfxSource = CreateSource("SfxLoop", loop: true);
             _voiceSource = CreateSource("VoiceOneShot", loop: false);
             RefreshVolumes();
         }
@@ -69,6 +72,7 @@ namespace BunkerEscape.Core
             if (_ambiencePrimary != null) _ambiencePrimary.volume = _primaryBaseGain * music;
             if (_ambienceSecondary != null) _ambienceSecondary.volume = _secondaryBaseGain * music;
             if (_sfxSource != null) _sfxSource.volume = sfx;
+            if (_loopSfxSource != null) _loopSfxSource.volume = sfx * _loopSfxGain;
             if (_voiceSource != null) _voiceSource.volume = voice;
         }
 
@@ -114,6 +118,26 @@ namespace BunkerEscape.Core
             if (clip != null && _sfxSource != null)
             {
                 _sfxSource.PlayOneShot(clip, Mathf.Clamp01(scale));
+            }
+        }
+
+        public void StartLoopSfx(string key, float scale = 0.5f)
+        {
+            if (_loopSfxSource == null) return;
+            AudioClip clip = GetClip(key);
+            if (clip == null) return;
+            _loopSfxGain = Mathf.Clamp01(scale);
+            RefreshVolumes();
+            _loopSfxSource.clip = clip;
+            _loopSfxSource.time = 0f;
+            if (!_loopSfxSource.isPlaying) _loopSfxSource.Play();
+        }
+
+        public void StopLoopSfx()
+        {
+            if (_loopSfxSource != null && _loopSfxSource.isPlaying)
+            {
+                _loopSfxSource.Stop();
             }
         }
 

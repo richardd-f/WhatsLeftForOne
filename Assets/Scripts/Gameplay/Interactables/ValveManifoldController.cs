@@ -37,7 +37,7 @@ namespace BunkerEscape.Gameplay
             int safeCount = 0;
             foreach (var v in valves)
             {
-                if (v != null && v.IsSafe) safeCount++;
+                if (v != null && v.IsCorrect) safeCount++;
             }
 
             if (safeCount < valves.Length)
@@ -58,7 +58,7 @@ namespace BunkerEscape.Gameplay
             }
 
             interactor.Hallucination?.SetLevel(2);
-            interactor.Hud?.ShowSubtitle("Pressure balanced — steam line vented and Maintenance Door B unlocked.", 4.0f);
+            interactor.Hud?.ShowSubtitle("Steam line vented — Maintenance Door B unlocked.", 3.6f);
         }
 
         private void Update()

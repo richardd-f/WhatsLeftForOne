@@ -6,42 +6,55 @@ namespace BunkerEscape.Gameplay
     public sealed class SteamValveInteractable : MonoBehaviour, IInteractable
     {
         [SerializeField] private ValveManifoldController manifold;
-        [SerializeField] private SteamValveInteractable coupledNeighbor;
-        [SerializeField] private string valveName = "Valve A";
+        [SerializeField] private string valveName = "Valve 1";
         [SerializeField] private Transform wheelVisual;
-        [SerializeField] private Transform gaugeNeedle;
-        [SerializeField] private int currentStep; // 0 = Low, 1 = SAFE Green, 2 = High
+        [SerializeField] private Renderer[] barSegmentRenderers;
+        [SerializeField] private int currentStep; // 0 = White, 1 = Yellow, 2 = Red
+        [SerializeField] private int targetStep = 1;
+        [SerializeField] private SteamValveInteractable[] coupledTargets;
+        [SerializeField] private int[] coupledShifts;
         [SerializeField] private Quaternion wheelBaseRotation = Quaternion.identity;
-        [SerializeField] private Quaternion needleBaseRotation = Quaternion.identity;
 
-        private float _targetWheelAngle;
-        private float _targetNeedleAngle;
+        private float _wheelVisualAngle;
 
-        public bool IsSafe => currentStep == 1;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
+
+        public int CurrentStep => currentStep;
+        public int TargetStep => targetStep;
+        public bool IsCorrect => currentStep == targetStep;
+        public bool IsSafe => IsCorrect;
+
+        private void Awake()
+        {
+            _wheelVisualAngle = currentStep * 90f;
+            ApplyImmediate();
+            if (Application.isPlaying) RefreshBarVisuals();
+        }
 
         public void Configure(
             ValveManifoldController owner,
             string displayName,
             Transform wheel,
-            Transform needle,
+            Renderer[] barSegments,
             int initialStep,
-            SteamValveInteractable neighbor = null)
+            int goalStep)
         {
             manifold = owner;
-            coupledNeighbor = neighbor;
             valveName = displayName;
             wheelVisual = wheel;
-            gaugeNeedle = needle;
+            barSegmentRenderers = barSegments;
             wheelBaseRotation = wheel != null ? wheel.localRotation : Quaternion.identity;
-            needleBaseRotation = needle != null ? needle.localRotation : Quaternion.identity;
-            currentStep = initialStep;
-            UpdateTargets();
+            currentStep = ((initialStep % 3) + 3) % 3;
+            targetStep = ((goalStep % 3) + 3) % 3;
+            _wheelVisualAngle = currentStep * 90f;
             ApplyImmediate();
         }
 
-        public void SetCoupledNeighbor(SteamValveInteractable neighbor)
+        public void SetCouplings(SteamValveInteractable[] targets, int[] shifts)
         {
-            coupledNeighbor = neighbor;
+            coupledTargets = targets;
+            coupledShifts = shifts;
         }
 
         public string PromptText => $"[E] Turn {valveName}";
@@ -52,7 +65,14 @@ namespace BunkerEscape.Gameplay
         {
             if (manifold != null && manifold.IsSolved) return;
             AdvanceStep(1);
-            coupledNeighbor?.AdvanceStep(1);
+            if (coupledTargets != null && coupledShifts != null)
+            {
+                int n = Mathf.Min(coupledTargets.Length, coupledShifts.Length);
+                for (int i = 0; i < n; i++)
+                {
+                    coupledTargets[i]?.AdvanceStep(coupledShifts[i]);
+                }
+            }
 
             if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("water_groan", 0.35f);
             manifold?.EvaluateState(interactor);
@@ -60,32 +80,62 @@ namespace BunkerEscape.Gameplay
 
         public void AdvanceStep(int delta = 1)
         {
-            currentStep = (currentStep + delta + 3) % 3;
-            UpdateTargets();
+            currentStep = ((currentStep + delta) % 3 + 3) % 3;
+            _wheelVisualAngle += delta * 90f;
+            if (Application.isPlaying) RefreshBarVisuals();
         }
 
-        private void UpdateTargets()
+        private void RefreshBarVisuals()
         {
-            _targetWheelAngle = currentStep * 90f;
-            // Gauge needle: -55 deg = Low, 0 deg = SAFE Green center, +55 deg = High
-            _targetNeedleAngle = (currentStep - 1) * -55f;
+            if (barSegmentRenderers == null) return;
+            for (int i = 0; i < barSegmentRenderers.Length; i++)
+            {
+                Renderer r = barSegmentRenderers[i];
+                if (r == null) continue;
+                bool lit = i <= currentStep;
+                Color baseCol;
+                Color emissive;
+                if (lit)
+                {
+                    switch (i)
+                    {
+                        case 0:
+                            baseCol = new Color(0.92f, 0.94f, 0.96f, 1f);
+                            emissive = baseCol * 1.4f;
+                            break;
+                        case 1:
+                            baseCol = new Color(0.96f, 0.78f, 0.14f, 1f);
+                            emissive = baseCol * 1.6f;
+                            break;
+                        default:
+                            baseCol = new Color(0.92f, 0.18f, 0.15f, 1f);
+                            emissive = baseCol * 1.8f;
+                            break;
+                    }
+                }
+                else
+                {
+                    baseCol = new Color(0.14f, 0.14f, 0.14f, 1f);
+                    emissive = Color.black;
+                }
+
+                Material mat = r.material;
+                mat.SetColor(BaseColorId, baseCol);
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor(EmissionColorId, emissive);
+            }
         }
 
         private void ApplyImmediate()
         {
-            if (wheelVisual != null) wheelVisual.localRotation = wheelBaseRotation * Quaternion.Euler(0f, 0f, _targetWheelAngle);
-            if (gaugeNeedle != null) gaugeNeedle.localRotation = needleBaseRotation * Quaternion.Euler(0f, 0f, _targetNeedleAngle);
+            if (wheelVisual != null) wheelVisual.localRotation = wheelBaseRotation * Quaternion.Euler(0f, 0f, _wheelVisualAngle);
         }
 
         private void Update()
         {
             if (wheelVisual != null)
             {
-                wheelVisual.localRotation = Quaternion.Slerp(wheelVisual.localRotation, wheelBaseRotation * Quaternion.Euler(0f, 0f, _targetWheelAngle), Time.deltaTime * 10f);
-            }
-            if (gaugeNeedle != null)
-            {
-                gaugeNeedle.localRotation = Quaternion.Slerp(gaugeNeedle.localRotation, needleBaseRotation * Quaternion.Euler(0f, 0f, _targetNeedleAngle), Time.deltaTime * 10f);
+                wheelVisual.localRotation = Quaternion.Slerp(wheelVisual.localRotation, wheelBaseRotation * Quaternion.Euler(0f, 0f, _wheelVisualAngle), Time.deltaTime * 10f);
             }
         }
     }

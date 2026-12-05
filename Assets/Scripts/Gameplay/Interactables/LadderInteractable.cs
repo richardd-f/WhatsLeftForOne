@@ -51,7 +51,6 @@ namespace BunkerEscape.Gameplay
         {
             if (interactor.Controller == null || interactor.Controller.IsAutoMoving) return;
             bool climbingUp = !_isTopApproach;
-            if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("footsteps", 0.45f);
 
             if (climbingUp)
             {

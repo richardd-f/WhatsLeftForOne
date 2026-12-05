@@ -424,6 +424,21 @@ namespace BunkerEscape.Editor
             DrawOutlineRect(tMat, 180, 24, 48, 42, 2, new Color(0.38f, 0.72f, 0.34f, 1f));
             SaveTexAsset("Assets/Textures/Tex_Sign_WorkbenchMat.png", tMat);
 
+            // 5. Zone 2 Weathered Floor Stain Clue: 2 bars (left), 3 bars (center), 1 bar (right) when facing Door B
+            var tStain = new Texture2D(512, 256, TextureFormat.RGBA32, false);
+            tStain.SetPixels(new Color[512 * 256]);
+            var stainRng = new System.Random(512);
+            // Left column: 2 bar stain shapes
+            DrawStainBar(tStain, 60, 48, 108, 32, stainRng);
+            DrawStainBar(tStain, 60, 104, 108, 32, stainRng);
+            // Center column: 3 bar stain shapes
+            DrawStainBar(tStain, 202, 48, 108, 32, stainRng);
+            DrawStainBar(tStain, 202, 104, 108, 32, stainRng);
+            DrawStainBar(tStain, 202, 160, 108, 32, stainRng);
+            // Right column: 1 bar stain shape
+            DrawStainBar(tStain, 344, 48, 108, 32, stainRng);
+            SaveTexAsset("Assets/Textures/Tex_Z2_FloorStainClue.png", tStain);
+
             AssetDatabase.Refresh();
             AssetDatabase.ImportAsset("Assets/Textures/Tex_UVPaper_Blank.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_UVPaper_UVInk.png", ImportAssetOptions.ForceUpdate);
@@ -434,6 +449,33 @@ namespace BunkerEscape.Editor
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_ClipboardNote_Back.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_HatchPlaque.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_WorkbenchMat.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_Z2_FloorStainClue.png", ImportAssetOptions.ForceUpdate);
+        }
+
+        private static void DrawStainBar(Texture2D tex, int x, int y, int w, int h, System.Random rng)
+        {
+            Color coreCol = new Color(0.72f, 0.44f, 0.16f, 0.94f);
+            Color rimCol = new Color(0.36f, 0.18f, 0.08f, 0.88f);
+            float cx = x + w * 0.5f;
+            float cy = y + h * 0.5f;
+            for (int py = y - 6; py < y + h + 6; py++)
+            {
+                for (int px = x - 6; px < x + w + 6; px++)
+                {
+                    if (px < 0 || py < 0 || px >= tex.width || py >= tex.height) continue;
+                    float nx = Mathf.Abs(px - cx) / (w * 0.5f);
+                    float ny = Mathf.Abs(py - cy) / (h * 0.5f);
+                    float wobble = ((float)rng.NextDouble() - 0.5f) * 0.24f;
+                    float dist = Mathf.Max(nx, ny) + wobble;
+                    if (dist <= 1.0f)
+                    {
+                        float rimFactor = Mathf.SmoothStep(0.70f, 1.0f, dist);
+                        Color c = Color.Lerp(coreCol, rimCol, rimFactor);
+                        c.a *= Mathf.Clamp01(1.12f - dist * 0.35f);
+                        tex.SetPixel(px, py, c);
+                    }
+                }
+            }
         }
 
         private static Texture2D MakeGrainedTex(int w, int h, Color main, Color borderTint, int seed)
@@ -631,6 +673,16 @@ namespace BunkerEscape.Editor
             mats["KitLightGlass"] = MakeEmissiveMat(lit, "M_KitLightGlass", new Color(0.84f, 0.90f, 0.72f, 1f), new Color(0.84f, 0.90f, 0.72f, 1f) * 2.2f);
             mats["RedLED"] = MakeEmissiveMat(lit, "M_RedLED", RetroPalette.AccentAlert, RetroPalette.AccentAlert * 3.0f);
             mats["WarmGlow"] = MakeEmissiveMat(lit, "M_WarmGlow", RetroPalette.AccentOchre, RetroPalette.AccentOchre * 1.4f);
+            mats["MeterBarWhite"] = MakeEmissiveMat(lit, "M_MeterBarWhite", new Color(0.92f, 0.94f, 0.96f, 1f), new Color(0.90f, 0.92f, 0.95f, 1f) * 1.4f);
+            mats["MeterBarYellow"] = MakeEmissiveMat(lit, "M_MeterBarYellow", new Color(0.96f, 0.78f, 0.14f, 1f), new Color(0.96f, 0.76f, 0.12f, 1f) * 1.6f);
+            mats["MeterBarDim"] = MakeEmissiveMat(lit, "M_MeterBarDim", new Color(0.14f, 0.14f, 0.14f, 1f), Color.black);
+
+            var stainMat = MakeCutoutMat(lit, "M_Z2FloorStain", "Assets/Textures/Tex_Z2_FloorStainClue.png");
+            stainMat.SetFloat("_Cutoff", 0.28f);
+            stainMat.SetFloat("_Metallic", 0f);
+            stainMat.SetFloat("_Smoothness", 0.15f);
+            EditorUtility.SetDirty(stainMat);
+            mats["Z2FloorStain"] = stainMat;
 
             var waterMat = new Material(lit);
             waterMat.SetFloat("_Surface", 1f);

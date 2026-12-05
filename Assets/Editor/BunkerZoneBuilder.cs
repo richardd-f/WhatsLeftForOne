@@ -323,28 +323,75 @@ namespace BunkerEscape.Editor
             var z2LightObj = CreatePointLight(z2, "Light_Zone2_Pump", new Vector3(0f, 3.1f, 7.8f), RetroPalette.FluorescentSick, 7.0f, 11.0f).gameObject;
             z2LightObj.SetActive(false);
 
-            // 3-Valve Pressure Manifold on West Wall
+            // Solid walkway apron + weathered floor stain clue facing Door B: Left=2 bars, Center=3 bars, Right=1 bar
+            var walkwayPlate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            walkwayPlate.name = "Z2_WalkwayPlate";
+            walkwayPlate.transform.SetParent(z2, false);
+            walkwayPlate.transform.localPosition = new Vector3(-0.35f, 0.09f, 9.10f);
+            walkwayPlate.transform.localScale = new Vector3(2.35f, 0.03f, 1.35f);
+            Object.DestroyImmediate(walkwayPlate.GetComponent<Collider>());
+            walkwayPlate.GetComponent<Renderer>().sharedMaterial = mats["ConcreteWet"];
+
+            var stainQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            stainQuad.name = "Z2_FloorStainClue";
+            stainQuad.transform.SetParent(z2, false);
+            stainQuad.transform.localPosition = new Vector3(-0.35f, 0.109f, 9.10f);
+            stainQuad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            stainQuad.transform.localScale = new Vector3(2.10f, 1.05f, 1f);
+            Object.DestroyImmediate(stainQuad.GetComponent<Collider>());
+            stainQuad.GetComponent<Renderer>().sharedMaterial = mats["Z2FloorStain"];
+
+            // 3-Valve Bar-Meter Manifold on West Wall (1=Role B, 2=Role C, 3=Role A)
             BunkerAssetFactory.SpawnSubMesh(FbxP2, "Puzzle2_ManifoldPipes", z2, new Vector3(-2.68f, 1.45f, 8.0f), new Vector3(0f, -90f, 0f), mats["SteelDark"], false, "Z2_ManifoldPipes");
             var manifold = new GameObject("ValveManifoldController").AddComponent<ValveManifoldController>();
             manifold.transform.SetParent(z2, false);
 
             var valves = new SteamValveInteractable[3];
-            string[] vNames = { "Valve A", "Valve B", "Valve C" };
-            int[] initSteps = { 0, 2, 1 };
+            string[] vNames = { "Valve 1", "Valve 2", "Valve 3" };
+            int[] initSteps = { 0, 1, 1 };    // All 3 start wrong (White, Yellow, Yellow)
+            int[] targetSteps = { 1, 2, 0 };  // Goals: V1=Yellow(2), V2=Red(3), V3=White(1)
             for (int i = 0; i < 3; i++)
             {
                 float zOff = 7.1f + i * 0.9f;
-                BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeBody_{(char)('A' + i)}", z2, new Vector3(-2.68f, 1.76f, zOff), new Vector3(0f, 90f, 0f), mats["SteelDark"], false);
-                BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeDial_{(char)('A' + i)}", z2, new Vector3(-2.63f, 1.76f, zOff), new Vector3(0f, 90f, 0f), mats["SignGauge"], false);
-                var needle = BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_GaugeNeedle_{(char)('A' + i)}", z2, new Vector3(-2.61f, 1.76f, zOff), new Vector3(0f, 90f, 0f), mats["SteelRed"], false);
+                var meterHousing = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                meterHousing.name = $"Z2_BarMeter_{i}";
+                meterHousing.transform.SetParent(z2, false);
+                meterHousing.transform.localPosition = new Vector3(-2.66f, 1.66f, zOff);
+                meterHousing.transform.localScale = new Vector3(0.06f, 0.38f, 0.22f);
+                Object.DestroyImmediate(meterHousing.GetComponent<Collider>());
+                meterHousing.GetComponent<Renderer>().sharedMaterial = mats["SteelDark"];
+
+                var barSegs = new Renderer[3];
+                float[] segY = { -0.29f, 0.0f, 0.29f };
+                for (int s = 0; s < 3; s++)
+                {
+                    var seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    seg.name = $"BarSeg_{s}";
+                    seg.transform.SetParent(meterHousing.transform, false);
+                    seg.transform.localPosition = new Vector3(0.45f, segY[s], 0f);
+                    seg.transform.localScale = new Vector3(0.32f, 0.21f, 0.72f);
+                    Object.DestroyImmediate(seg.GetComponent<Collider>());
+                    var segRend = seg.GetComponent<Renderer>();
+                    if (s <= initSteps[i])
+                    {
+                        segRend.sharedMaterial = s == 0 ? mats["MeterBarWhite"] : mats["MeterBarYellow"];
+                    }
+                    else
+                    {
+                        segRend.sharedMaterial = mats["MeterBarDim"];
+                    }
+                    barSegs[s] = segRend;
+                }
+
                 var wheel = BunkerAssetFactory.SpawnSubMesh(FbxP2, $"Puzzle2_ValveWheel_{(char)('A' + i)}", z2, new Vector3(-2.55f, 1.32f, zOff), new Vector3(0f, 90f, 0f), mats["SteelRed"], true);
                 var sv = wheel.AddComponent<SteamValveInteractable>();
-                sv.Configure(manifold, vNames[i], wheel.transform, needle.transform, initSteps[i]);
+                sv.Configure(manifold, vNames[i], wheel.transform, barSegs, initSteps[i], targetSteps[i]);
                 valves[i] = sv;
             }
-            valves[0].SetCoupledNeighbor(valves[1]);
-            valves[1].SetCoupledNeighbor(valves[2]);
-            valves[2].SetCoupledNeighbor(valves[0]);
+            // Coupling rules: Valve 3 (Role A) -> V1(+1), V2(+2); Valve 1 (Role B) -> V2(+2); Valve 2 (Role C) -> independent
+            valves[2].SetCouplings(new[] { valves[0], valves[1] }, new[] { 1, 2 });
+            valves[0].SetCouplings(new[] { valves[1] }, new[] { 2 });
+            valves[1].SetCouplings(new SteamValveInteractable[0], new int[0]);
 
             // Door B + Steam Barrier
             var doorBFrame = BunkerAssetFactory.SpawnSubMesh(FbxBulkhead, "BulkheadDoor_Frame", z2, new Vector3(-0.50f, 0f, 10.80f), Vector3.zero, mats["SteelDark"], false, "DoorB_Frame");
@@ -365,7 +412,7 @@ namespace BunkerEscape.Editor
             steamVis.transform.localScale = new Vector3(0.45f, 1.35f, 0.45f);
             steamVis.GetComponent<Renderer>().sharedMaterial = mats["SteamJet"];
             var steamCol = steamVis.GetComponent<Collider>();
-            steamVis.AddComponent<DialogueInteractable>().Configure("Inspect Scalding Steam Jet", new[] { "Scalding steam vents across Door B. The manifold pipes cross-feed — turning one wheel shifts its neighbor too. Watch the PSI dials." });
+            steamVis.AddComponent<DialogueInteractable>().Configure("Inspect Scalding Steam Jet", new[] { "Scalding steam is venting across Door B." });
 
             manifold.Configure(valves, steamVis, steamCol, doorBHinge, doorBCol);
 

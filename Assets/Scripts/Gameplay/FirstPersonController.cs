@@ -58,6 +58,11 @@ namespace BunkerEscape.Gameplay
             ApplyLook();
         }
 
+        private void OnDisable()
+        {
+            GameFlowManager.Instance?.Audio.StopLoopSfx();
+        }
+
         private void Update()
         {
             var flow = GameFlowManager.Instance;
@@ -186,8 +191,8 @@ namespace BunkerEscape.Gameplay
 
             // Phase 2: Strict vertical climb along ladder rails with rung bob & sway
             t = 0f;
-            float lastStepSfx = -1f;
             float midPitch = climbingUp ? -14f : 22f;
+            GameFlowManager.Instance?.Audio.StartLoopSfx("footsteps", 0.35f);
             while (t < climbDuration)
             {
                 t += Time.deltaTime;
@@ -201,14 +206,9 @@ namespace BunkerEscape.Gameplay
                 _yaw = ladderFacingYaw;
                 _pitch = midPitch + Mathf.Sin(rungCycle) * 1.5f;
                 ApplyLook();
-
-                if (t - lastStepSfx > 0.34f && GameFlowManager.Instance != null)
-                {
-                    lastStepSfx = t;
-                    GameFlowManager.Instance.Audio.PlaySfx("footsteps", 0.32f);
-                }
                 yield return null;
             }
+            GameFlowManager.Instance?.Audio.StopLoopSfx();
 
             // Phase 3: Step cleanly off the top/bottom onto solid floor
             t = 0f;
