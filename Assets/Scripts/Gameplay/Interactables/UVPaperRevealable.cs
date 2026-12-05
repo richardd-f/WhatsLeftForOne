@@ -37,9 +37,7 @@ namespace BunkerEscape.Gameplay.Interactables
             noteTitle = title;
         }
 
-        public string PromptText => _revealAlpha >= 0.45f
-            ? "[E] Inspect Glued Paper (UV Revealed)"
-            : "[E] Inspect Blank Paper";
+        public string PromptText => "[E] Examine Paper";
 
         public bool CanInteract(PlayerInteractor interactor) => true;
 
@@ -91,15 +89,7 @@ namespace BunkerEscape.Gameplay.Interactables
             Texture2D tex = lit && revealedTexture != null ? revealedTexture : blankTexture;
             if (interactor.NoteOverlay != null && tex != null)
             {
-                string heading = lit ? noteTitle : "Blank Glued Paper";
-                string label = lit ? "UV INK VISIBLE" : "BLANK SHEET — NEEDS UV LIGHT";
-                interactor.NoteOverlay.OpenPages(heading, new[] { tex }, new[] { label });
-                return;
-            }
-
-            if (!lit)
-            {
-                interactor.Hud?.ShowSubtitle("The glued paper looks completely blank under normal light.", 3.5f);
+                interactor.NoteOverlay.OpenPages(string.Empty, new[] { tex }, new[] { string.Empty });
             }
         }
     }

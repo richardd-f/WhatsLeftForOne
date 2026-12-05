@@ -123,7 +123,7 @@ namespace BunkerEscape.Gameplay
             SetInnerCollidersEnabled(true);
 
             if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.30f);
-            interactor.Hud?.ShowSubtitle("Fuse panel unlatched. Bays I, II, and III are empty.", 3.4f);
+            interactor.Hud?.ShowSubtitle("Fuse panel unlatched.", 2.6f);
         }
 
         public void InteractSocket(int bayIndex, PlayerInteractor interactor)
@@ -173,7 +173,7 @@ namespace BunkerEscape.Gameplay
             if (count < 3)
             {
                 if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.2f);
-                interactor.Hud?.ShowSubtitle("All three fuse bays (I, II, III) must be seated before pulling the Master Breaker.", 3.4f);
+                interactor.Hud?.ShowSubtitle("Breaker won't hold with empty bays.", 2.8f);
                 return;
             }
 
@@ -198,9 +198,7 @@ namespace BunkerEscape.Gameplay
             _leverTripTimer = 0.55f;
             _tripFaultPending = true;
             _tripInteractor = interactor;
-            _tripFaultMessage = !baysMatch
-                ? "BREAKER TRIPPED — Bus routing fault! Fuses ejected. Inspect the glued bus note under UV light."
-                : "STARTUP SURGE — Sequence fault! Bays matched, but cartridges must seat from lowest amperage to highest.";
+            _tripFaultMessage = "Breaker tripped. Fuses kicked out.";
         }
 
         private void ExecuteBreakerTrip()

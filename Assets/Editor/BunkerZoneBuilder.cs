@@ -261,8 +261,8 @@ namespace BunkerEscape.Editor
             father.AddComponent<DialogueInteractable>().Configure(
                 "Talk to Father",
                 new[] {
-                    "Father: \"My ankle's pinned bad, hon... I dropped my UV torch right beside the first-aid kit.\"",
-                    "Father: \"Take it — one of the mechanics scribbled the bus order on that paper stuck to the shelf in UV ink.\""
+                    "Father: \"My ankle's pinned bad, hon... don't wait on me. Get that inner bulkhead powered.\"",
+                    "Father: \"My flashlight rolled over by the first-aid kit if you need it.\""
                 });
 
             var daughter = BunkerAssetFactory.SpawnWholeFbx(FbxDaughter, z1, new Vector3(1.98f, 0f, 3.12f), new Vector3(0f, 130f, 0f), mats["CharDaughter"], "Alcove_Daughter");
@@ -282,7 +282,6 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.PlaceBottomAt(uvTorchObj, 0.10f);
             AddPickupSphere(uvTorchObj, 0.28f);
             uvTorchObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.UVFlashlight);
-            CreatePointLight(z1, "Light_Alcove_UVGlow", new Vector3(1.44f, 0.42f, 2.66f), new Color(0.64f, 0.36f, 1.0f, 1f), 2.4f, 3.0f);
             CreatePointLight(z1, "Light_Alcove_Flashlight", new Vector3(1.85f, 0.55f, 2.45f), new Color(1.0f, 0.85f, 0.62f, 1f), 4.8f, 5.5f);
 
             var blueFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Blue", z1, new Vector3(-1.18f, 0.10f, 0.64f), new Vector3(90f, -35f, 0f), mats["PipeBlue"], true, "Pickup_BlueFuse");
@@ -290,14 +289,12 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.PlaceBottomAt(blueFuseObj, 0.10f);
             AddPickupSphere(blueFuseObj, 0.28f);
             blueFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.BlueFuse);
-            CreatePointLight(z1, "Light_BlueFuse_Accent", new Vector3(-1.18f, 0.58f, 0.68f), new Color(0.28f, 0.62f, 1.0f, 1f), 1.6f, 2.4f);
 
             BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_StorageCrate", z1, new Vector3(2.35f, 0f, 0.78f), Vector3.zero, mats["SteelOlive"], true, "Alcove_SupplyCrate"), 0.0f);
             var yellowFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Yellow", z1, new Vector3(2.25f, 0.75f, 0.82f), new Vector3(90f, 35f, 0f), mats["PipeYellow"], true, "Pickup_YellowFuse");
             BunkerAssetFactory.PlaceBottomAt(yellowFuseObj, 0.75f);
             AddPickupSphere(yellowFuseObj, 0.28f);
             yellowFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.YellowFuse);
-            CreatePointLight(z1, "Light_YellowFuse_Accent", new Vector3(2.25f, 1.25f, 0.85f), RetroPalette.AccentOchre, 1.4f, 2.2f);
 
             // =========================================================================
             // ZONE 2 — PUMP & FILTRATION CHAMBER (X: -3..+3, Z: 5..11.5, Y: 0)

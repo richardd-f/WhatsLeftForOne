@@ -54,12 +54,12 @@ namespace BunkerEscape.Gameplay
                     new Color(0.24f, 0.50f, 0.86f, 1f)),
                 InventoryItemId.DetachedHandwheel => new ItemMetadata(
                     "Detached Hatch Handwheel",
-                    "Heavy cast-iron red-oxide handwheel. Its central slotted bore needs a steel locking pin before it can crank the escape hatch spindle.",
+                    "Heavy cast-iron red-oxide handwheel with a slotted center bore.",
                     "Icon_Handwheel",
                     new Color(0.75f, 0.29f, 0.22f, 1f)),
                 InventoryItemId.LockingPin => new ItemMetadata(
                     "Steel Locking Pin",
-                    "Machined T-handle shear pin recovered from the red wall toolbox. Locks cleanly into a slotted hatch handwheel bore.",
+                    "Machined steel T-handle pin.",
                     "Icon_LockingPin",
                     new Color(0.78f, 0.80f, 0.76f, 1f)),
                 InventoryItemId.RepairedHatchWheel => new ItemMetadata(
@@ -74,7 +74,7 @@ namespace BunkerEscape.Gameplay
                     new Color(0.84f, 0.78f, 0.62f, 1f)),
                 InventoryItemId.UVFlashlight => new ItemMetadata(
                     "UV Flashlight",
-                    "Compact ultraviolet inspection torch. Press [F] or Left-Click while holding to toggle beam and reveal invisible ink.",
+                    "Compact ultraviolet flashlight. Press [F] or Left-Click while holding to toggle.",
                     "Icon_UVFlashlight",
                     new Color(0.58f, 0.42f, 0.96f, 1f)),
                 _ => new ItemMetadata("", "", "", Color.clear)
