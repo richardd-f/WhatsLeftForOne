@@ -365,21 +365,19 @@ namespace BunkerEscape.Editor
             // 4. Dial Lock Focus Overlay (Zone 3 Security Gate Padlock)
             var dialRoot = BunkerAssetFactory.CreatePanel(canvas.transform, "DialLockOverlay", new Color(0.043f, 0.051f, 0.055f, 0.50f), sprites["UI_Flat"], Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             dialRoot.GetComponent<UnityEngine.UI.Image>().raycastTarget = true;
-            var dialBox = BunkerAssetFactory.CreatePanel(dialRoot, "DialBox", RetroPalette.PanelDark, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), new Vector2(620f, 340f));
-            BunkerAssetFactory.CreateTmp(dialBox, "DialHeader", "3-WHEEL PADLOCK  [A/D SELECT  •  W/S TURN]", 20f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Center,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(580f, 36f), TMPro.FontStyles.Bold);
+            var dialBox = BunkerAssetFactory.CreatePanel(dialRoot, "DialBox", RetroPalette.PanelDark, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), new Vector2(580f, 300f));
             var dTexts = new TMPro.TextMeshProUGUI[3];
             var dUps = new UnityEngine.UI.Button[3];
             var dDowns = new UnityEngine.UI.Button[3];
             for (int i = 0; i < 3; i++)
             {
                 float dx = -140f + i * 140f;
-                dUps[i] = BunkerAssetFactory.CreateRetroButton(dialBox, $"DrumUp_{i}", "▲", sprites["UI_Panel"], new Vector2(dx, 68f), new Vector2(90f, 44f), 22f);
-                var drumBg = BunkerAssetFactory.CreatePanel(dialBox, $"DrumDigitBox_{i}", RetroPalette.PanelMid, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(dx, 2f), new Vector2(90f, 70f));
+                dUps[i] = BunkerAssetFactory.CreateRetroButton(dialBox, $"DrumUp_{i}", "▲", sprites["UI_Panel"], new Vector2(dx, 82f), new Vector2(90f, 44f), 22f);
+                var drumBg = BunkerAssetFactory.CreatePanel(dialBox, $"DrumDigitBox_{i}", RetroPalette.PanelMid, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(dx, 18f), new Vector2(90f, 70f));
                 dTexts[i] = BunkerAssetFactory.CreateTmp(drumBg, "Digit", "0", 42f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Center, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, TMPro.FontStyles.Bold);
-                dDowns[i] = BunkerAssetFactory.CreateRetroButton(dialBox, $"DrumDown_{i}", "▼", sprites["UI_Panel"], new Vector2(dx, -64f), new Vector2(90f, 44f), 22f);
+                dDowns[i] = BunkerAssetFactory.CreateRetroButton(dialBox, $"DrumDown_{i}", "▼", sprites["UI_Panel"], new Vector2(dx, -46f), new Vector2(90f, 44f), 22f);
             }
-            var dialBackBtn = BunkerAssetFactory.CreateRetroButton(dialBox, "StepBackBtn", "[ESC] STEP BACK", sprites["UI_Panel"], new Vector2(0f, -132f), new Vector2(240f, 46f), 18f);
+            var dialBackBtn = BunkerAssetFactory.CreateRetroButton(dialBox, "StepBackBtn", "[ESC] STEP BACK", sprites["UI_Panel"], new Vector2(0f, -114f), new Vector2(240f, 46f), 18f);
             var dialCtrl = dialRoot.gameObject.AddComponent<DialLockUIController>();
             dialCtrl.Configure(dTexts, dUps, dDowns, dialBackBtn, null);
 
