@@ -26,6 +26,7 @@ namespace BunkerEscape.Gameplay
         private bool _isSwingingLook;
 
         public Camera PlayerCamera => playerCamera;
+        public bool IsAutoMoving => _isAutoMoving;
         public float DistanceFromSpawn => Vector3.Distance(
             new Vector3(transform.position.x, 0f, transform.position.z),
             new Vector3(_spawnPosition.x, 0f, _spawnPosition.z));
@@ -133,6 +134,103 @@ namespace BunkerEscape.Gameplay
             {
                 StartCoroutine(ClimbRoutine(endPos, endYawDeg, duration, onComplete));
             }
+        }
+
+        public void ClimbLadderPath(
+            Vector3 rungStartPos,
+            Vector3 rungEndPos,
+            Vector3 exitPos,
+            float ladderFacingYaw,
+            float exitYaw,
+            float climbDuration,
+            bool climbingUp,
+            Action onComplete = null)
+        {
+            if (!_isAutoMoving)
+            {
+                StartCoroutine(SmoothLadderRoutine(rungStartPos, rungEndPos, exitPos, ladderFacingYaw, exitYaw, climbDuration, climbingUp, onComplete));
+            }
+        }
+
+        private IEnumerator SmoothLadderRoutine(
+            Vector3 rungStartPos,
+            Vector3 rungEndPos,
+            Vector3 exitPos,
+            float ladderFacingYaw,
+            float exitYaw,
+            float climbDuration,
+            bool climbingUp,
+            Action onComplete)
+        {
+            _isAutoMoving = true;
+            _cc.enabled = false;
+
+            // Phase 1: Step smoothly onto ladder rails facing rungs
+            Vector3 startPos = transform.position;
+            float startYaw = _yaw;
+            float startPitch = _pitch;
+            float mountPitch = climbingUp ? -18f : 26f;
+            float t = 0f;
+            const float mountTime = 0.30f;
+
+            while (t < mountTime)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / mountTime));
+                transform.position = Vector3.Lerp(startPos, rungStartPos, u);
+                _yaw = Mathf.LerpAngle(startYaw, ladderFacingYaw, u);
+                _pitch = Mathf.Lerp(startPitch, mountPitch, u);
+                ApplyLook();
+                yield return null;
+            }
+
+            // Phase 2: Strict vertical climb along ladder rails with rung bob & sway
+            t = 0f;
+            float lastStepSfx = -1f;
+            float midPitch = climbingUp ? -14f : 22f;
+            while (t < climbDuration)
+            {
+                t += Time.deltaTime;
+                float lin = Mathf.Clamp01(t / climbDuration);
+                float u = Mathf.SmoothStep(0f, 1f, lin);
+                Vector3 basePos = Vector3.Lerp(rungStartPos, rungEndPos, u);
+                float rungCycle = lin * 8f * Mathf.PI * 2f;
+                Vector3 sway = transform.right * (Mathf.Sin(rungCycle * 0.5f) * 0.032f)
+                             + Vector3.up * (Mathf.Sin(rungCycle) * 0.022f);
+                transform.position = basePos + sway;
+                _yaw = ladderFacingYaw;
+                _pitch = midPitch + Mathf.Sin(rungCycle) * 1.5f;
+                ApplyLook();
+
+                if (t - lastStepSfx > 0.34f && GameFlowManager.Instance != null)
+                {
+                    lastStepSfx = t;
+                    GameFlowManager.Instance.Audio.PlaySfx("footsteps", 0.32f);
+                }
+                yield return null;
+            }
+
+            // Phase 3: Step cleanly off the top/bottom onto solid floor
+            t = 0f;
+            const float exitTime = 0.38f;
+            while (t < exitTime)
+            {
+                t += Time.deltaTime;
+                float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / exitTime));
+                transform.position = Vector3.Lerp(rungEndPos, exitPos, u);
+                _yaw = Mathf.LerpAngle(ladderFacingYaw, exitYaw, u);
+                _pitch = Mathf.Lerp(midPitch, 0f, u);
+                ApplyLook();
+                yield return null;
+            }
+
+            transform.position = exitPos;
+            _yaw = exitYaw;
+            _pitch = 0f;
+            ApplyLook();
+            _cc.enabled = true;
+            _isAutoMoving = false;
+            onComplete?.Invoke();
         }
 
         private IEnumerator ClimbRoutine(Vector3 endPos, float endYawDeg, float duration, Action onComplete)

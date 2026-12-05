@@ -6,6 +6,7 @@ namespace BunkerEscape.Gameplay
     public sealed class SteamValveInteractable : MonoBehaviour, IInteractable
     {
         [SerializeField] private ValveManifoldController manifold;
+        [SerializeField] private SteamValveInteractable coupledNeighbor;
         [SerializeField] private string valveName = "Valve A";
         [SerializeField] private Transform wheelVisual;
         [SerializeField] private Transform gaugeNeedle;
@@ -18,9 +19,16 @@ namespace BunkerEscape.Gameplay
 
         public bool IsSafe => currentStep == 1;
 
-        public void Configure(ValveManifoldController owner, string displayName, Transform wheel, Transform needle, int initialStep)
+        public void Configure(
+            ValveManifoldController owner,
+            string displayName,
+            Transform wheel,
+            Transform needle,
+            int initialStep,
+            SteamValveInteractable neighbor = null)
         {
             manifold = owner;
+            coupledNeighbor = neighbor;
             valveName = displayName;
             wheelVisual = wheel;
             gaugeNeedle = needle;
@@ -31,20 +39,29 @@ namespace BunkerEscape.Gameplay
             ApplyImmediate();
         }
 
-        public string PromptText => IsSafe
-            ? $"[E] Turn {valveName} (SAFE GREEN)"
-            : $"[E] Turn {valveName} ({(currentStep == 0 ? "LOW PRESSURE" : "OVERPRESSURE")})";
+        public void SetCoupledNeighbor(SteamValveInteractable neighbor)
+        {
+            coupledNeighbor = neighbor;
+        }
+
+        public string PromptText => $"[E] Turn {valveName}";
 
         public bool CanInteract(PlayerInteractor interactor) => manifold == null || !manifold.IsSolved;
 
         public void Interact(PlayerInteractor interactor)
         {
             if (manifold != null && manifold.IsSolved) return;
-            currentStep = (currentStep + 1) % 3;
-            UpdateTargets();
+            AdvanceStep(1);
+            coupledNeighbor?.AdvanceStep(1);
 
             if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("water_groan", 0.35f);
             manifold?.EvaluateState(interactor);
+        }
+
+        public void AdvanceStep(int delta = 1)
+        {
+            currentStep = (currentStep + delta + 3) % 3;
+            UpdateTargets();
         }
 
         private void UpdateTargets()

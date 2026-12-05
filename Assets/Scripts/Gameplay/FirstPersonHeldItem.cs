@@ -15,6 +15,7 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private GameObject armVisual;
         [SerializeField] private GameObject redFuseVisual;
         [SerializeField] private GameObject yellowFuseVisual;
+        [SerializeField] private GameObject blueFuseVisual;
         [SerializeField] private GameObject detachedWheelVisual;
         [SerializeField] private GameObject lockingPinVisual;
         [SerializeField] private GameObject repairedWheelVisual;
@@ -34,6 +35,7 @@ namespace BunkerEscape.Gameplay
             GameObject arm,
             GameObject redFuse,
             GameObject yellowFuse,
+            GameObject blueFuse,
             GameObject detachedWheel,
             GameObject lockingPin,
             GameObject repairedWheel,
@@ -44,6 +46,7 @@ namespace BunkerEscape.Gameplay
             armVisual = arm;
             redFuseVisual = redFuse;
             yellowFuseVisual = yellowFuse;
+            blueFuseVisual = blueFuse;
             detachedWheelVisual = detachedWheel;
             lockingPinVisual = lockingPin;
             repairedWheelVisual = repairedWheel;
@@ -142,6 +145,7 @@ namespace BunkerEscape.Gameplay
 
             if (redFuseVisual != null) redFuseVisual.SetActive(show && selected == InventoryItemId.RedFuse);
             if (yellowFuseVisual != null) yellowFuseVisual.SetActive(show && selected == InventoryItemId.YellowFuse);
+            if (blueFuseVisual != null) blueFuseVisual.SetActive(show && selected == InventoryItemId.BlueFuse);
             if (detachedWheelVisual != null) detachedWheelVisual.SetActive(show && selected == InventoryItemId.DetachedHandwheel);
             if (lockingPinVisual != null) lockingPinVisual.SetActive(show && selected == InventoryItemId.LockingPin);
             if (repairedWheelVisual != null) repairedWheelVisual.SetActive(show && selected == InventoryItemId.RepairedHatchWheel);

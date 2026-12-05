@@ -9,7 +9,8 @@ namespace BunkerEscape.Gameplay
         YellowFuse = 2,
         DetachedHandwheel = 3,
         LockingPin = 4,
-        RepairedHatchWheel = 5
+        RepairedHatchWheel = 5,
+        BlueFuse = 6
     }
 
     public readonly struct ItemMetadata
@@ -36,14 +37,19 @@ namespace BunkerEscape.Gameplay
             {
                 InventoryItemId.RedFuse => new ItemMetadata(
                     "Red Auxiliary Fuse",
-                    "Intact industrial cartridge fuse stamped with a red conduit band. Matches the RED socket in the Zone 1 Fuse Box.",
+                    "Stamped '30A — MOTOR' on the brass cap. Heavy-duty industrial cartridge fuse.",
                     "Icon_RedFuse",
                     new Color(0.82f, 0.24f, 0.20f, 1f)),
                 InventoryItemId.YellowFuse => new ItemMetadata(
                     "Yellow Auxiliary Fuse",
-                    "Intact industrial cartridge fuse stamped with a yellow conduit band. Matches the YELLOW socket in the Zone 1 Fuse Box.",
+                    "Stamped '20A — RELAY' on the brass cap. Standard industrial cartridge fuse.",
                     "Icon_YellowFuse",
                     new Color(0.86f, 0.68f, 0.20f, 1f)),
+                InventoryItemId.BlueFuse => new ItemMetadata(
+                    "Blue Auxiliary Fuse",
+                    "Stamped '10A — COOLANT' on the brass cap. Standard industrial cartridge fuse.",
+                    "Icon_BlueFuse",
+                    new Color(0.24f, 0.50f, 0.86f, 1f)),
                 InventoryItemId.DetachedHandwheel => new ItemMetadata(
                     "Detached Hatch Handwheel",
                     "Heavy cast-iron red-oxide handwheel. Its central slotted bore needs a steel locking pin before it can crank the escape hatch spindle.",

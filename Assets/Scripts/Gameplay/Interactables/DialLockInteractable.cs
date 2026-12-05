@@ -9,17 +9,18 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private Transform gateLeaf;
         [SerializeField] private Collider gateBlocker;
         [SerializeField] private GameObject lockVisualRoot;
-        [SerializeField] private int[] combination = { 4, 1, 7 };
+        [SerializeField] private int[] combination = { 6, 8, 3 };
 
         private bool _unlocked;
         private Quaternion _gateTargetRot;
 
-        public void Configure(Transform focusAnchor, Transform meshGateLeaf, Collider blocker, GameObject lockObj)
+        public void Configure(Transform focusAnchor, Transform meshGateLeaf, Collider blocker, GameObject lockObj, int[] code = null)
         {
             cameraFocusAnchor = focusAnchor;
             gateLeaf = meshGateLeaf;
             gateBlocker = blocker;
             lockVisualRoot = lockObj;
+            if (code != null && code.Length == 3) combination = code;
         }
 
         public string PromptText => _unlocked ? "Gate Unlocked" : "[E] Unlock 3-Wheel Padlock";

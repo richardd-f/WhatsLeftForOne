@@ -54,6 +54,7 @@ namespace BunkerEscape.Editor
             // Distinct pixelated inventory item icons (24x24)
             EnsureFuseIcon("Icon_RedFuse", new Color(0.84f, 0.22f, 0.18f, 1f), sprites);
             EnsureFuseIcon("Icon_YellowFuse", new Color(0.88f, 0.69f, 0.18f, 1f), sprites);
+            EnsureFuseIcon("Icon_BlueFuse", new Color(0.22f, 0.50f, 0.88f, 1f), sprites);
             EnsureWheelIcon("Icon_Handwheel", new Color(0.75f, 0.28f, 0.20f, 1f), false, sprites);
             EnsurePinIcon("Icon_LockingPin", sprites);
             EnsureWheelIcon("Icon_RepairedWheel", new Color(0.38f, 0.72f, 0.34f, 1f), true, sprites);
@@ -241,8 +242,187 @@ namespace BunkerEscape.Editor
             map[name] = null;
         }
 
+        private static void GeneratePuzzleSignTextures()
+        {
+            Color paperBase = new Color(0.73f, 0.68f, 0.55f, 1f);
+            Color paperDark = new Color(0.56f, 0.52f, 0.42f, 1f);
+            Color inkBlack = new Color(0.09f, 0.10f, 0.10f, 1f);
+            Color inkRust = new Color(0.54f, 0.16f, 0.12f, 1f);
+            Color metalBase = new Color(0.11f, 0.13f, 0.13f, 1f);
+            Color metalEdge = new Color(0.24f, 0.28f, 0.28f, 1f);
+            Color matBase = new Color(0.10f, 0.16f, 0.19f, 1f);
+            Color matBorder = new Color(0.62f, 0.69f, 0.66f, 1f);
+            Color goldInk = new Color(0.84f, 0.67f, 0.22f, 1f);
+            Color chalkInk = new Color(0.87f, 0.86f, 0.80f, 1f);
+
+            // 1. Zone 1 Power Notice (256x256 aged paper)
+            var tNotice = MakeGrainedTex(256, 256, paperBase, paperDark, 101);
+            DrawPixelText(tNotice, "AUX BUS LOG", 16, 232, 2, inkBlack);
+            DrawPixelText(tNotice, "LOAD: LOW > HIGH", 16, 198, 2, inkRust);
+            DrawPixelText(tNotice, "CENTER = MOTOR", 16, 166, 2, inkBlack);
+            DrawPixelText(tNotice, "RIGHT  = COOLANT", 16, 140, 2, inkBlack);
+            DrawPixelText(tNotice, "PULL LEVER LAST", 16, 108, 2, inkRust);
+            DrawOutlineRect(tNotice, 28, 30, 52, 46, 2, inkBlack);
+            DrawPixelText(tNotice, "I", 50, 58, 2, inkBlack);
+            DrawOutlineRect(tNotice, 102, 30, 52, 46, 2, inkBlack);
+            DrawPixelText(tNotice, "II", 118, 58, 2, inkBlack);
+            DrawOutlineRect(tNotice, 176, 30, 52, 46, 2, inkBlack);
+            DrawPixelText(tNotice, "III", 190, 58, 2, inkBlack);
+            SaveTexAsset("Assets/Textures/Tex_Sign_PowerNotice.png", tNotice);
+
+            // 2. Zone 3 Cipher Clipboard (256x256 aged paper)
+            var tClip = MakeGrainedTex(256, 256, paperBase, paperDark, 202);
+            DrawPixelText(tClip, "SHIFT LOG #19", 16, 232, 2, inkBlack);
+            DrawPixelText(tClip, "GATE C RE-KEYED", 16, 200, 2, inkRust);
+            DrawPixelText(tClip, "1: BLU - YEL", 16, 146, 2, inkBlack);
+            DrawPixelText(tClip, "2: RED + RED", 16, 112, 2, inkBlack);
+            DrawPixelText(tClip, "3: PUMP GAUGES", 16, 78, 2, inkBlack);
+            SaveTexAsset("Assets/Textures/Tex_Sign_ClipboardNote.png", tClip);
+
+            // 3. Zone 4 Hatch Plaque (256x128 dark engraved metal)
+            var tPlaque = MakeGrainedTex(256, 128, metalBase, metalEdge, 303);
+            DrawOutlineRect(tPlaque, 6, 6, 244, 116, 2, goldInk);
+            DrawPixelText(tPlaque, "HATCH OUT OF SVC", 16, 104, 2, goldInk);
+            DrawPixelText(tPlaque, "SPINDLE SHEARED", 16, 68, 2, chalkInk);
+            DrawPixelText(tPlaque, "PIN WHEEL BORE", 16, 36, 2, chalkInk);
+            SaveTexAsset("Assets/Textures/Tex_Sign_HatchPlaque.png", tPlaque);
+
+            // 4. Zone 4 Workbench Blueprint Mat (256x192)
+            var tMat = MakeGrainedTex(256, 192, matBase, metalBase, 404);
+            DrawOutlineRect(tMat, 8, 8, 240, 176, 2, matBorder);
+            DrawPixelText(tMat, "ASSY BENCH #04", 16, 166, 2, goldInk);
+            DrawPixelText(tMat, "SPINDLE COUPLING", 16, 134, 2, chalkInk);
+            DrawPixelText(tMat, "[O] + [=] > LOCK", 16, 94, 2, goldInk);
+            DrawOutlineRect(tMat, 36, 24, 48, 42, 2, inkRust);
+            DrawOutlineRect(tMat, 110, 38, 44, 14, 2, chalkInk);
+            DrawOutlineRect(tMat, 180, 24, 48, 42, 2, new Color(0.38f, 0.72f, 0.34f, 1f));
+            SaveTexAsset("Assets/Textures/Tex_Sign_WorkbenchMat.png", tMat);
+
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_PowerNotice.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_ClipboardNote.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_HatchPlaque.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_WorkbenchMat.png", ImportAssetOptions.ForceUpdate);
+        }
+
+        private static Texture2D MakeGrainedTex(int w, int h, Color main, Color borderTint, int seed)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            var rng = new System.Random(seed);
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    bool frame = x < 8 || y < 8 || x >= w - 8 || y >= h - 8;
+                    float jitter = ((float)rng.NextDouble() - 0.5f) * 0.05f;
+                    Color baseCol = frame ? Color.Lerp(main, borderTint, 0.55f) : main;
+                    tex.SetPixel(x, y, new Color(
+                        Mathf.Clamp01(baseCol.r + jitter),
+                        Mathf.Clamp01(baseCol.g + jitter),
+                        Mathf.Clamp01(baseCol.b + jitter), 1f));
+                }
+            }
+            return tex;
+        }
+
+        private static void DrawOutlineRect(Texture2D tex, int x, int y, int w, int h, int thickness, Color col)
+        {
+            for (int py = y; py < y + h; py++)
+            {
+                for (int px = x; px < x + w; px++)
+                {
+                    if (px < 0 || py < 0 || px >= tex.width || py >= tex.height) continue;
+                    bool edge = (px - x) < thickness || (x + w - 1 - px) < thickness ||
+                                (py - y) < thickness || (y + h - 1 - py) < thickness;
+                    if (edge) tex.SetPixel(px, py, col);
+                }
+            }
+        }
+
+        private static void SaveTexAsset(string path, Texture2D tex)
+        {
+            byte[] png = tex.EncodeToPNG();
+            UnityEngine.Object.DestroyImmediate(tex);
+            File.WriteAllBytes(path, png);
+        }
+
+        private static readonly Dictionary<char, string[]> Font5x7 = new Dictionary<char, string[]>
+        {
+            ['A'] = new[] { ".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" },
+            ['B'] = new[] { "####.", "#...#", "#...#", "####.", "#...#", "#...#", "####." },
+            ['C'] = new[] { ".####", "#....", "#....", "#....", "#....", "#....", ".####" },
+            ['D'] = new[] { "####.", "#...#", "#...#", "#...#", "#...#", "#...#", "####." },
+            ['E'] = new[] { "#####", "#....", "#....", "####.", "#....", "#....", "#####" },
+            ['F'] = new[] { "#####", "#....", "#....", "####.", "#....", "#....", "#...." },
+            ['G'] = new[] { ".####", "#....", "#....", "#.###", "#...#", "#...#", ".####" },
+            ['H'] = new[] { "#...#", "#...#", "#...#", "#####", "#...#", "#...#", "#...#" },
+            ['I'] = new[] { "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "#####" },
+            ['K'] = new[] { "#...#", "#..#.", "#.#..", "##...", "#.#..", "#..#.", "#...#" },
+            ['L'] = new[] { "#....", "#....", "#....", "#....", "#....", "#....", "#####" },
+            ['M'] = new[] { "#...#", "##.##", "#.#.#", "#...#", "#...#", "#...#", "#...#" },
+            ['N'] = new[] { "#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#" },
+            ['O'] = new[] { ".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###." },
+            ['P'] = new[] { "####.", "#...#", "#...#", "####.", "#....", "#....", "#...." },
+            ['R'] = new[] { "####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#" },
+            ['S'] = new[] { ".####", "#....", "#....", ".###.", "....#", "....#", "####." },
+            ['T'] = new[] { "#####", "..#..", "..#..", "..#..", "..#..", "..#..", "..#.." },
+            ['U'] = new[] { "#...#", "#...#", "#...#", "#...#", "#...#", "#...#", ".###." },
+            ['V'] = new[] { "#...#", "#...#", "#...#", "#...#", ".#.#.", ".#.#.", "..#.." },
+            ['W'] = new[] { "#...#", "#...#", "#...#", "#...#", "#.#.#", "##.##", "#...#" },
+            ['X'] = new[] { "#...#", ".#.#.", "..#..", "..#..", "..#..", ".#.#.", "#...#" },
+            ['Y'] = new[] { "#...#", ".#.#.", "..#..", "..#..", "..#..", "..#..", "..#.." },
+            ['0'] = new[] { ".###.", "#..##", "#.#.#", "#.#.#", "##..#", "#...#", ".###." },
+            ['1'] = new[] { "..#..", ".##..", "..#..", "..#..", "..#..", "..#..", ".###." },
+            ['2'] = new[] { ".###.", "#...#", "....#", "..##.", ".#...", "#....", "#####" },
+            ['3'] = new[] { "####.", "....#", "....#", ".###.", "....#", "....#", "####." },
+            ['4'] = new[] { "#...#", "#...#", "#...#", "#####", "....#", "....#", "....#" },
+            ['9'] = new[] { ".###.", "#...#", "#...#", ".####", "....#", "....#", "####." },
+            [':'] = new[] { ".....", "..#..", "..#..", ".....", "..#..", "..#..", "....." },
+            ['>'] = new[] { ".#...", "..#..", "...#.", "....#", "...#.", "..#..", ".#..." },
+            ['='] = new[] { ".....", ".....", "#####", ".....", "#####", ".....", "....." },
+            ['+'] = new[] { ".....", "..#..", "..#..", "#####", "..#..", "..#..", "....." },
+            ['-'] = new[] { ".....", ".....", ".....", "#####", ".....", ".....", "....." },
+            ['#'] = new[] { ".#.#.", "#####", ".#.#.", ".#.#.", "#####", ".#.#.", "....." },
+            ['['] = new[] { ".###.", ".#...", ".#...", ".#...", ".#...", ".#...", ".###." },
+            [']'] = new[] { ".###.", "...#.", "...#.", "...#.", "...#.", "...#.", ".###." },
+            [' '] = new[] { ".....", ".....", ".....", ".....", ".....", ".....", "....." }
+        };
+
+        private static void DrawPixelText(Texture2D tex, string text, int startX, int topY, int scale, Color col)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            string upper = text.ToUpperInvariant();
+            for (int i = 0; i < upper.Length; i++)
+            {
+                if (!Font5x7.TryGetValue(upper[i], out string[] rows)) continue;
+                int cx = startX + i * 6 * scale;
+                for (int r = 0; r < 7; r++)
+                {
+                    string row = rows[r];
+                    for (int c = 0; c < 5; c++)
+                    {
+                        if (row[c] != '#') continue;
+                        for (int dy = 0; dy < scale; dy++)
+                        {
+                            for (int dx = 0; dx < scale; dx++)
+                            {
+                                int px = cx + c * scale + dx;
+                                int py = topY - r * scale - dy;
+                                if (px >= 0 && px < tex.width && py >= 0 && py < tex.height)
+                                {
+                                    tex.SetPixel(px, py, col);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         public static Dictionary<string, Material> CreateMaterials()
         {
+            GeneratePuzzleSignTextures();
+
             Shader lit = Shader.Find("Universal Render Pipeline/Lit")
                 ?? GraphicsSettings.currentRenderPipeline?.defaultMaterial?.shader;
             if (lit == null) throw new InvalidOperationException("URP Lit shader not found.");

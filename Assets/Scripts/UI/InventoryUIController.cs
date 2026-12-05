@@ -20,6 +20,7 @@ namespace BunkerEscape.UI
 
         [SerializeField] private Sprite redFuseIcon;
         [SerializeField] private Sprite yellowFuseIcon;
+        [SerializeField] private Sprite blueFuseIcon;
         [SerializeField] private Sprite handwheelIcon;
         [SerializeField] private Sprite lockingPinIcon;
         [SerializeField] private Sprite repairedWheelIcon;
@@ -57,6 +58,7 @@ namespace BunkerEscape.UI
             {
                 case "Icon_RedFuse": redFuseIcon = sprite; break;
                 case "Icon_YellowFuse": yellowFuseIcon = sprite; break;
+                case "Icon_BlueFuse": blueFuseIcon = sprite; break;
                 case "Icon_Handwheel": handwheelIcon = sprite; break;
                 case "Icon_LockingPin": lockingPinIcon = sprite; break;
                 case "Icon_RepairedWheel": repairedWheelIcon = sprite; break;
@@ -69,6 +71,7 @@ namespace BunkerEscape.UI
             {
                 InventoryItemId.RedFuse => redFuseIcon,
                 InventoryItemId.YellowFuse => yellowFuseIcon,
+                InventoryItemId.BlueFuse => blueFuseIcon,
                 InventoryItemId.DetachedHandwheel => handwheelIcon,
                 InventoryItemId.LockingPin => lockingPinIcon,
                 InventoryItemId.RepairedHatchWheel => repairedWheelIcon,

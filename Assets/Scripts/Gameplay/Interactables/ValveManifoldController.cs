@@ -42,7 +42,6 @@ namespace BunkerEscape.Gameplay
 
             if (safeCount < valves.Length)
             {
-                interactor.Hud?.ShowSubtitle($"Steam manifold: {safeCount}/{valves.Length} gauges aligned to SAFE.", 2.6f);
                 return;
             }
 
@@ -59,7 +58,7 @@ namespace BunkerEscape.Gameplay
             }
 
             interactor.Hallucination?.SetLevel(2);
-            interactor.Hud?.ShowSubtitle("Steam line vented — Maintenance Door B unlocked. The 5m ladder is just beyond.", 4.0f);
+            interactor.Hud?.ShowSubtitle("Pressure balanced — steam line vented and Maintenance Door B unlocked.", 4.0f);
         }
 
         private void Update()

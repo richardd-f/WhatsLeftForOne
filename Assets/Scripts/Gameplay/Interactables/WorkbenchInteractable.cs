@@ -4,7 +4,7 @@ namespace BunkerEscape.Gameplay
 {
     public sealed class WorkbenchInteractable : MonoBehaviour, IInteractable
     {
-        public string PromptText => "[E] Open Inventory (Select Two Parts to Combine)";
+        public string PromptText => "[E] Inspect Assembly Workbench";
 
         public bool CanInteract(PlayerInteractor interactor) => interactor.InventoryUI != null;
 

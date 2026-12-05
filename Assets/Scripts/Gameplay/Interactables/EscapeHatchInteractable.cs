@@ -26,24 +26,29 @@ namespace BunkerEscape.Gameplay
         public void Interact(PlayerInteractor interactor)
         {
             if (_triggered) return;
+            var inv = interactor.Inventory;
 
-            if (interactor.Inventory != null && interactor.Inventory.HasItem(InventoryItemId.RepairedHatchWheel))
+            if (inv != null && inv.SelectedItem == InventoryItemId.RepairedHatchWheel)
             {
-                interactor.Inventory.RemoveItem(InventoryItemId.RepairedHatchWheel);
+                inv.RemoveItem(InventoryItemId.RepairedHatchWheel);
                 _triggered = true;
                 StartCoroutine(EscapeSequenceRoutine(interactor));
                 return;
             }
 
-            if (interactor.Inventory != null &&
-                interactor.Inventory.HasItem(InventoryItemId.DetachedHandwheel) &&
-                interactor.Inventory.HasItem(InventoryItemId.LockingPin))
+            if (inv != null && inv.HasItem(InventoryItemId.RepairedHatchWheel))
             {
-                interactor.Hud?.ShowSubtitle("Spindle is bare — press [TAB] or use the Workbench to combine Handwheel + Locking Pin.", 4.0f);
+                interactor.Hud?.ShowSubtitle("Hold the Repaired Hatch Wheel ([TAB] or [1–6]) to mount it onto the spindle.", 3.6f);
                 return;
             }
 
-            interactor.Hud?.ShowSubtitle("The spindle is missing its wheel. Search Zone 4 for the Handwheel and Steel Locking Pin.", 4.0f);
+            if (inv != null && inv.HasItem(InventoryItemId.DetachedHandwheel))
+            {
+                interactor.Hud?.ShowSubtitle("The loose wheel slips freely on the spindle — its slotted bore needs a retaining shear pin first.", 4.2f);
+                return;
+            }
+
+            interactor.Hud?.ShowSubtitle("The ceiling hatch spindle is bare. Its handwheel has sheared off.", 4.0f);
         }
 
         private IEnumerator EscapeSequenceRoutine(PlayerInteractor interactor)
