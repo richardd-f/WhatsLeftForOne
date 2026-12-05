@@ -318,8 +318,6 @@ namespace BunkerEscape.Editor
             var invBox = BunkerAssetFactory.CreatePanel(invRoot, "InvPanel", RetroPalette.PanelDark, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(840f, 650f));
             BunkerAssetFactory.CreateTmp(invBox, "InvHeader", "INVENTORY", 34f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Left,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -38f), new Vector2(-72f, 48f), TMPro.FontStyles.Bold);
-            BunkerAssetFactory.CreateTmp(invBox, "InvSubHint", "Click an item to hold it. Click two compatible parts to combine.", 16.5f, RetroPalette.TextSecondary, TMPro.TextAlignmentOptions.Left,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -76f), new Vector2(-72f, 32f));
 
             var slotBtns = new UnityEngine.UI.Button[6];
             var slotLbls = new TMPro.TextMeshProUGUI[6];
@@ -344,7 +342,7 @@ namespace BunkerEscape.Editor
             }
 
             var descBox = BunkerAssetFactory.CreatePanel(invBox, "DescBox", RetroPalette.PanelMid, sprites["UI_Panel"], new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -158f), new Vector2(748f, 152f));
-            var itemTitleTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemTitle", "NO ITEM SELECTED", 19f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.TopLeft,
+            var itemTitleTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemTitle", "", 19f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.TopLeft,
                 Vector2.zero, Vector2.one, new Vector2(0f, -10f), new Vector2(-28f, -20f), TMPro.FontStyles.Bold);
             var itemDescTmp = BunkerAssetFactory.CreateTmp(descBox, "ItemDesc", "", 15f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.TopLeft,
                 Vector2.zero, Vector2.one, new Vector2(-94f, -38f), new Vector2(-220f, -72f));
@@ -423,7 +421,8 @@ namespace BunkerEscape.Editor
                 itemTitleTmp, itemDescTmp, invCloseBtn, combFeedback,
                 noteCtrl, readDocBtn,
                 AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_PowerNotice.png"),
-                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_PowerNotice_Back.png"));
+                AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_PowerNotice_Back.png"),
+                descBox.gameObject);
 
             EditorSceneManager.SaveScene(scene, SceneGameplay);
         }

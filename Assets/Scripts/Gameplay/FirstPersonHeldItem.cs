@@ -31,7 +31,7 @@ namespace BunkerEscape.Gameplay
         private float _bobPhase;
         private Vector2 _swayOffset;
         private InventoryItemId _lastShownItem = InventoryItemId.None;
-        private bool _uvToggleOn = true;
+        private bool _uvToggleOn = false;
 
         public bool IsUVLightActive =>
             (GameFlowManager.Instance == null || GameFlowManager.Instance.CurrentState == GameState.Playing) &&

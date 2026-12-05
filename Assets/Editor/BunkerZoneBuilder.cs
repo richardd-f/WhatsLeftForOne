@@ -432,9 +432,9 @@ namespace BunkerEscape.Editor
             PlaceColliderWall(z3, "Z3_Wall_West", new Vector3(-3.0f, 5.25f, 9.0f), new Vector3(0.35f, 3.5f, 8.2f), mats["ConcreteWet"]);
             PlaceColliderWall(z3, "Z3_Wall_North", new Vector3(0.0f, 5.25f, 13.00f), new Vector3(6.2f, 3.5f, 0.35f), mats["ConcreteWet"]);
             PlaceColliderWall(z3, "Z3_Wall_South", new Vector3(0.0f, 5.25f, 5.0f), new Vector3(6.2f, 3.5f, 0.35f), mats["ConcreteWet"]);
-            PlaceColliderWall(z3, "Z3_Wall_East_S", new Vector3(3.05f, 5.25f, 6.0f), new Vector3(0.35f, 3.5f, 2.2f), mats["ConcreteWet"]);
-            PlaceColliderWall(z3, "Z3_Wall_East_N", new Vector3(3.05f, 5.25f, 11.1f), new Vector3(0.35f, 3.5f, 4.2f), mats["ConcreteWet"]);
-            PlaceColliderWall(z3, "Z3_Wall_East_Hdr", new Vector3(3.05f, 6.45f, 8.0f), new Vector3(0.35f, 1.25f, 2.2f), mats["ConcreteHazard"]);
+            PlaceColliderWall(z3, "Z3_Wall_East_S", new Vector3(3.05f, 5.25f, 6.15f), new Vector3(0.35f, 3.5f, 2.30f), mats["ConcreteWet"]);
+            PlaceColliderWall(z3, "Z3_Wall_East_N", new Vector3(3.05f, 5.25f, 10.90f), new Vector3(0.35f, 3.5f, 4.40f), mats["ConcreteWet"]);
+            PlaceColliderWall(z3, "Z3_Wall_East_Hdr", new Vector3(3.05f, 6.42f, 8.0f), new Vector3(0.35f, 1.38f, 2.2f), mats["ConcreteHazard"]);
             CreatePointLight(z3, "Light_Zone3", new Vector3(0f, 6.6f, 8.2f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
 
             // West Wall Colored Pipes + Scrambled Stencil Numbers (7, 4, 1) facing East (+X)
@@ -459,10 +459,12 @@ namespace BunkerEscape.Editor
                 },
                 new[] { "FRONT (1 / 2)", "BACK (2 / 2)" });
 
-            // Security Gate C + 3-Wheel Combination Lock on East Partition (X = 3.05, Z = 8.0)
-            var gateObj = BunkerAssetFactory.SpawnSubMesh(FbxGate, "SecurityGate_Mesh", z3, new Vector3(3.05f, 3.5f, 8.0f), new Vector3(0f, 90f, 0f), mats["WireMesh"], true, "SecurityGate_C");
+            // Security Gate C + 3-Wheel Combination Lock on East Partition (X = 3.05, Doorway Z = 7.30 .. 8.70)
+            var gateObj = BunkerAssetFactory.SpawnSubMesh(FbxGate, "SecurityGate_Mesh", z3, new Vector3(3.05f, 3.5f, 7.28f), new Vector3(0f, 90f, 0f), mats["WireMesh"], false, "SecurityGate_C");
             BunkerAssetFactory.PlaceBottomAt(gateObj, 3.5f);
-            var gateCol = gateObj.GetComponentInChildren<Collider>();
+            var gateCol = gateObj.AddComponent<BoxCollider>();
+            gateCol.center = new Vector3(-0.725f, 1.15f, 0f);
+            gateCol.size = new Vector3(1.48f, 2.30f, 0.24f);
             var lockBody = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_LockBody", z3, new Vector3(2.90f, 4.85f, 8.0f), new Vector3(0f, -90f, 0f), mats["SteelDark"], true, "DialLock_Padlock");
             AddPickupSphere(lockBody, 0.26f);
             var d0 = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_Drum_0", lockBody.transform, new Vector3(-0.03f, -0.02f, 0.03f), Vector3.zero, mats["SignDial"], false);
@@ -498,11 +500,15 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_CoamingFrame", z4, new Vector3(5.6f, 6.90f, 8.0f), Vector3.zero, mats["KitFrame"], false, "Z4_HatchCoaming");
             var hatchLid = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_Lid", z4, new Vector3(5.6f, 6.95f, 8.0f), Vector3.zero, mats["KitDoor"], false, "Z4_HatchLid");
             var spindle = BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_BareSpindle", z4, new Vector3(5.6f, 6.80f, 8.0f), Vector3.zero, mats["SteelDark"], true, "Z4_HatchSpindle");
+            var spindleTrigger = spindle.AddComponent<BoxCollider>();
+            spindleTrigger.center = new Vector3(0f, 0.14f, 0f);
+            spindleTrigger.size = new Vector3(0.95f, 0.35f, 0.95f);
+            spindleTrigger.isTrigger = true;
             var repairedWheelVis = BunkerAssetFactory.SpawnSubMesh(FbxP4Repaired, "Puzzle4_RepairedWheel", z4, new Vector3(5.6f, 6.76f, 8.0f), Vector3.zero, mats["KitWheel"], false, "Z4_MountedWheel");
             var hatchComp = spindle.AddComponent<EscapeHatchInteractable>();
             hatchComp.Configure(repairedWheelVis, hatchLid.transform);
 
-            // Hatch instruction plaque + stub ladder beneath hatch (clickable from ground too so player never misses spindle)
+            // Hatch instruction plaque + stub ladder beneath hatch
             var stubLadder = BunkerAssetFactory.SpawnSubMesh(FbxLadder, "Aluminum_Ladder_HatchStub", z4, new Vector3(5.6f, 3.5f, 8.35f), Vector3.zero, mats["KitLadder"], true, "Z4_HatchLadder");
             BunkerAssetFactory.PlaceBottomAt(stubLadder, 3.5f);
             var plaque = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_HatchInstructionPlaque", z4, new Vector3(8.30f, 5.15f, 8.0f), new Vector3(0f, -90f, 0f), mats["SignPlaque"], true, "Z4_HatchPlaque");
@@ -512,13 +518,6 @@ namespace BunkerEscape.Editor
                 "OVERHEAD ESCAPE HATCH — OUT OF SERVICE",
                 new[] { AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_HatchPlaque.png") },
                 new[] { "ENGRAVED PLAQUE" });
-
-            // Also place an easy-reach hatch trigger collider at eye height on the stub ladder so pressing E either at ladder or ceiling spindle works cleanly
-            var reachCol = stubLadder.AddComponent<BoxCollider>();
-            reachCol.isTrigger = true;
-            reachCol.size = new Vector3(1.1f, 2.2f, 1.0f);
-            var hatchProxy = stubLadder.AddComponent<EscapeHatchInteractable>();
-            hatchProxy.Configure(repairedWheelVis, hatchLid.transform);
 
             // NE Corner Storage Crate hiding Item A: Detached Hatch Handwheel
             var cornerCrate = BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_StorageCrate", z4, new Vector3(7.55f, 3.5f, 10.35f), new Vector3(0f, 22f, 0f), mats["SteelOlive"], true, "Z4_CornerCrate");

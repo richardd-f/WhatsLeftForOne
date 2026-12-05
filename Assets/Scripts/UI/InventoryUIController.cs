@@ -19,6 +19,7 @@ namespace BunkerEscape.UI
         [SerializeField] private UnityEngine.UI.Button closeButton;
         [SerializeField] private TMPro.TextMeshProUGUI combineFeedbackText;
         [SerializeField] private NoteOverlayController noteOverlay;
+        [SerializeField] private GameObject descriptionContainer;
         [SerializeField] private Texture2D auxBusLogFront;
         [SerializeField] private Texture2D auxBusLogBack;
 
@@ -47,7 +48,8 @@ namespace BunkerEscape.UI
             NoteOverlayController noteCtrl = null,
             UnityEngine.UI.Button readDocBtn = null,
             Texture2D busFront = null,
-            Texture2D busBack = null)
+            Texture2D busBack = null,
+            GameObject descContainer = null)
         {
             inventory = inv;
             hud = hudCtrl;
@@ -63,6 +65,7 @@ namespace BunkerEscape.UI
             readDocumentButton = readDocBtn;
             auxBusLogFront = busFront;
             auxBusLogBack = busBack;
+            descriptionContainer = descContainer;
         }
 
         public void RegisterIcon(string key, Sprite sprite)
@@ -141,10 +144,7 @@ namespace BunkerEscape.UI
         {
             if (combineFeedbackText != null)
             {
-                combineFeedbackText.color = RetroPalette.AccentOchre;
-                combineFeedbackText.text = workbenchContext
-                    ? "Workbench Ready — Click two parts to assemble."
-                    : "Select an item to hold it, or click two parts to combine.";
+                combineFeedbackText.text = string.Empty;
             }
             gameObject.SetActive(true);
             RefreshView();
@@ -172,9 +172,9 @@ namespace BunkerEscape.UI
                     if (combineFeedbackText != null)
                     {
                         combineFeedbackText.color = RetroPalette.AccentGreen;
-                        combineFeedbackText.text = $"Combined! Created: {ItemCatalog.Get(result).DisplayName}";
+                        combineFeedbackText.text = $"Combined: {ItemCatalog.Get(result).DisplayName}";
                     }
-                    hud?.ShowSubtitle("Assembled Repaired Hatch Wheel. Climb the hatch ladder and crank it open!", 4.2f);
+                    hud?.ShowSubtitle("Assembled Repaired Hatch Wheel.", 3.0f);
                 }
             }
             else if (current == clicked)
@@ -182,8 +182,7 @@ namespace BunkerEscape.UI
                 inventory.SelectItem(InventoryItemId.None);
                 if (combineFeedbackText != null)
                 {
-                    combineFeedbackText.color = RetroPalette.TextSecondary;
-                    combineFeedbackText.text = "Item stowed. Click any item to hold it.";
+                    combineFeedbackText.text = string.Empty;
                 }
             }
             else
@@ -191,19 +190,7 @@ namespace BunkerEscape.UI
                 inventory.SelectItem(clicked);
                 if (combineFeedbackText != null)
                 {
-                    combineFeedbackText.color = RetroPalette.AccentOchre;
-                    if (clicked == InventoryItemId.DetachedHandwheel && inventory.HasItem(InventoryItemId.LockingPin))
-                    {
-                        combineFeedbackText.text = "Holding Detached Hatch Handwheel — click Steel Locking Pin to combine!";
-                    }
-                    else if (clicked == InventoryItemId.LockingPin && inventory.HasItem(InventoryItemId.DetachedHandwheel))
-                    {
-                        combineFeedbackText.text = "Holding Steel Locking Pin — click Detached Hatch Handwheel to combine!";
-                    }
-                    else
-                    {
-                        combineFeedbackText.text = $"Holding: {ItemCatalog.Get(clicked).DisplayName}";
-                    }
+                    combineFeedbackText.text = string.Empty;
                 }
             }
 
@@ -267,7 +254,10 @@ namespace BunkerEscape.UI
                 readDocumentButton.gameObject.SetActive(selected == InventoryItemId.AuxBusLog);
             }
 
-            if (selected != InventoryItemId.None)
+            bool showDesc = selected != InventoryItemId.None;
+            if (descriptionContainer != null) descriptionContainer.SetActive(showDesc);
+
+            if (showDesc)
             {
                 ItemMetadata meta = ItemCatalog.Get(selected);
                 if (itemTitleText != null) itemTitleText.text = meta.DisplayName;
@@ -275,8 +265,8 @@ namespace BunkerEscape.UI
             }
             else
             {
-                if (itemTitleText != null) itemTitleText.text = "NO ITEM SELECTED";
-                if (itemDescText != null) itemDescText.text = "Collect fuses, tools, or hatch parts inside the bunker. Click a slot to equip it.";
+                if (itemTitleText != null) itemTitleText.text = string.Empty;
+                if (itemDescText != null) itemDescText.text = string.Empty;
             }
         }
     }

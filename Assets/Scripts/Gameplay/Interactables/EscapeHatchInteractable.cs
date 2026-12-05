@@ -44,7 +44,7 @@ namespace BunkerEscape.Gameplay
 
             if (inv != null && inv.HasItem(InventoryItemId.DetachedHandwheel))
             {
-                interactor.Hud?.ShowSubtitle("The loose wheel slips freely on the spindle — its slotted bore needs a retaining shear pin first.", 4.2f);
+                interactor.Hud?.ShowSubtitle("The loose wheel slips freely on the spindle.", 3.4f);
                 return;
             }
 
