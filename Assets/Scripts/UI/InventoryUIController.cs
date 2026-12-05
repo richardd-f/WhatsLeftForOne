@@ -29,6 +29,7 @@ namespace BunkerEscape.UI
         [SerializeField] private Sprite lockingPinIcon;
         [SerializeField] private Sprite repairedWheelIcon;
         [SerializeField] private Sprite paperNoteIcon;
+        [SerializeField] private Sprite uvFlashlightIcon;
 
         private static readonly Color SelectedSlotTint = new Color(0.18f, 0.19f, 0.16f, 1f);
 
@@ -76,6 +77,7 @@ namespace BunkerEscape.UI
                 case "Icon_LockingPin": lockingPinIcon = sprite; break;
                 case "Icon_RepairedWheel": repairedWheelIcon = sprite; break;
                 case "Icon_PaperNote": paperNoteIcon = sprite; break;
+                case "Icon_UVFlashlight": uvFlashlightIcon = sprite; break;
             }
         }
 
@@ -90,6 +92,7 @@ namespace BunkerEscape.UI
                 InventoryItemId.LockingPin => lockingPinIcon,
                 InventoryItemId.RepairedHatchWheel => repairedWheelIcon,
                 InventoryItemId.AuxBusLog => paperNoteIcon,
+                InventoryItemId.UVFlashlight => uvFlashlightIcon,
                 _ => null
             };
         }

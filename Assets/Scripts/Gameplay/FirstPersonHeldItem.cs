@@ -20,7 +20,9 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private GameObject lockingPinVisual;
         [SerializeField] private GameObject repairedWheelVisual;
         [SerializeField] private GameObject auxBusLogVisual;
+        [SerializeField] private GameObject uvFlashlightVisual;
         [SerializeField] private Light heldFillLight;
+        [SerializeField] private Light uvSpotLight;
 
         private Vector3 _baseLocalPos;
         private Quaternion _baseLocalRot;
@@ -29,6 +31,21 @@ namespace BunkerEscape.Gameplay
         private float _bobPhase;
         private Vector2 _swayOffset;
         private InventoryItemId _lastShownItem = InventoryItemId.None;
+        private bool _uvToggleOn = true;
+
+        public bool IsUVLightActive =>
+            (GameFlowManager.Instance == null || GameFlowManager.Instance.CurrentState == GameState.Playing) &&
+            inventory != null &&
+            inventory.SelectedItem == InventoryItemId.UVFlashlight &&
+            inventory.HasItem(InventoryItemId.UVFlashlight) &&
+            _uvToggleOn;
+
+        public bool ToggleUVLight()
+        {
+            _uvToggleOn = !_uvToggleOn;
+            RefreshVisual(false);
+            return _uvToggleOn;
+        }
 
         public void Configure(
             PlayerInventory inv,
@@ -41,7 +58,9 @@ namespace BunkerEscape.Gameplay
             GameObject lockingPin,
             GameObject repairedWheel,
             Light fillLight,
-            GameObject auxBusLog = null)
+            GameObject auxBusLog = null,
+            GameObject uvFlashlight = null,
+            Light uvBeam = null)
         {
             inventory = inv;
             rigRoot = rig;
@@ -53,7 +72,9 @@ namespace BunkerEscape.Gameplay
             lockingPinVisual = lockingPin;
             repairedWheelVisual = repairedWheel;
             auxBusLogVisual = auxBusLog;
+            uvFlashlightVisual = uvFlashlight;
             heldFillLight = fillLight;
+            uvSpotLight = uvBeam;
             CaptureBaseTransform();
         }
 
@@ -153,6 +174,9 @@ namespace BunkerEscape.Gameplay
             if (lockingPinVisual != null) lockingPinVisual.SetActive(show && selected == InventoryItemId.LockingPin);
             if (repairedWheelVisual != null) repairedWheelVisual.SetActive(show && selected == InventoryItemId.RepairedHatchWheel);
             if (auxBusLogVisual != null) auxBusLogVisual.SetActive(show && selected == InventoryItemId.AuxBusLog);
+            bool holdingUV = show && selected == InventoryItemId.UVFlashlight;
+            if (uvFlashlightVisual != null) uvFlashlightVisual.SetActive(holdingUV);
+            if (uvSpotLight != null) uvSpotLight.enabled = holdingUV && _uvToggleOn;
 
             if (show && playRaise)
             {

@@ -19,6 +19,8 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private Renderer statusLedRenderer;
         [SerializeField] private Light statusLedLight;
         [SerializeField] private GameObject[] unlockedPowerLights;
+        [SerializeField] private Vector3 leverOffEuler = new Vector3(135f, 0f, 0f);
+        [SerializeField] private Vector3 leverOnEuler = new Vector3(45f, 0f, 0f);
 
         private readonly InventoryItemId[] _installed = new InventoryItemId[3];
         private readonly List<InventoryItemId> _insertOrder = new List<InventoryItemId>(3);
@@ -28,17 +30,20 @@ namespace BunkerEscape.Gameplay
         private Quaternion _panelDoorTargetRot;
         private Quaternion _panelDoorBaseRot;
         private Quaternion _doorTargetRot;
-        private Quaternion _leverBaseRot;
-        private float _leverKickTimer;
+        private float _leverTripTimer;
+        private bool _tripFaultPending;
+        private string _tripFaultMessage;
+        private PlayerInteractor _tripInteractor;
 
         public bool IsDoorOpen => _doorOpen;
         public bool IsSolved => _solved;
+        public bool IsTripping => _leverTripTimer > 0f;
 
         private void Awake()
         {
             _panelDoorBaseRot = doorPivot != null ? doorPivot.localRotation : Quaternion.identity;
             _panelDoorTargetRot = _panelDoorBaseRot;
-            _leverBaseRot = breakerLever != null ? breakerLever.localRotation : Quaternion.identity;
+            if (breakerLever != null) breakerLever.localRotation = Quaternion.Euler(_solved ? leverOnEuler : leverOffEuler);
             if (closedDoorCollider != null) closedDoorCollider.enabled = !_doorOpen && !_solved;
             SetInnerCollidersEnabled(_doorOpen && !_solved);
             RefreshSocketVisuals();
@@ -75,7 +80,7 @@ namespace BunkerEscape.Gameplay
 
             _panelDoorBaseRot = doorPivot != null ? doorPivot.localRotation : Quaternion.identity;
             _panelDoorTargetRot = _panelDoorBaseRot;
-            _leverBaseRot = breakerLever != null ? breakerLever.localRotation : Quaternion.identity;
+            if (breakerLever != null) breakerLever.localRotation = Quaternion.Euler(leverOffEuler);
 
             if (closedDoorCollider != null) closedDoorCollider.enabled = true;
             SetInnerCollidersEnabled(false);
@@ -189,9 +194,19 @@ namespace BunkerEscape.Gameplay
                 return;
             }
 
-            // Fault: recoil lever and eject all 3 fuses back into player's inventory
-            _leverKickTimer = 0.35f;
-            var inv = interactor.Inventory;
+            // Fault: switch swings UP toward ON, trips at 0.22s, ejects fuses, and snaps back DOWN to OFF
+            _leverTripTimer = 0.55f;
+            _tripFaultPending = true;
+            _tripInteractor = interactor;
+            _tripFaultMessage = !baysMatch
+                ? "BREAKER TRIPPED — Bus routing fault! Fuses ejected. Inspect the glued bus note under UV light."
+                : "STARTUP SURGE — Sequence fault! Bays matched, but cartridges must seat from lowest amperage to highest.";
+        }
+
+        private void ExecuteBreakerTrip()
+        {
+            _tripFaultPending = false;
+            var inv = _tripInteractor != null ? _tripInteractor.Inventory : null;
             for (int i = 0; i < 3; i++)
             {
                 if (_installed[i] != InventoryItemId.None)
@@ -204,14 +219,9 @@ namespace BunkerEscape.Gameplay
             RefreshSocketVisuals();
 
             if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.6f);
-
-            if (!baysMatch)
+            if (_tripInteractor != null && !string.IsNullOrEmpty(_tripFaultMessage))
             {
-                interactor.Hud?.ShowSubtitle("BREAKER TRIPPED — Bus routing fault! Fuses ejected. Check the Auxiliary Bus Log.", 4.2f);
-            }
-            else
-            {
-                interactor.Hud?.ShowSubtitle("STARTUP SURGE — Sequence fault! Bays matched, but cartridges must seat from lowest amperage to highest.", 4.6f);
+                _tripInteractor.Hud?.ShowSubtitle(_tripFaultMessage, 4.4f);
             }
         }
 
@@ -288,20 +298,32 @@ namespace BunkerEscape.Gameplay
 
             if (breakerLever != null)
             {
+                Quaternion offRot = Quaternion.Euler(leverOffEuler);
+                Quaternion onRot = Quaternion.Euler(leverOnEuler);
                 if (_solved)
                 {
-                    Quaternion target = _leverBaseRot * Quaternion.Euler(-55f, 0f, 0f);
-                    breakerLever.localRotation = Quaternion.Slerp(breakerLever.localRotation, target, Time.deltaTime * 8f);
+                    breakerLever.localRotation = Quaternion.Slerp(breakerLever.localRotation, onRot, Time.deltaTime * 10f);
                 }
-                else if (_leverKickTimer > 0f)
+                else if (_leverTripTimer > 0f)
                 {
-                    _leverKickTimer -= Time.deltaTime;
-                    Quaternion kick = _leverBaseRot * Quaternion.Euler(-28f * (_leverKickTimer / 0.35f), 0f, 0f);
-                    breakerLever.localRotation = kick;
+                    _leverTripTimer -= Time.deltaTime;
+                    if (_leverTripTimer > 0.33f)
+                    {
+                        // Phase 1 (0.55 -> 0.33): swing UP toward ON
+                        float tUp = Mathf.Clamp01((0.55f - _leverTripTimer) / 0.22f);
+                        breakerLever.localRotation = Quaternion.Slerp(offRot, onRot, tUp);
+                    }
+                    else
+                    {
+                        if (_tripFaultPending) ExecuteBreakerTrip();
+                        // Phase 2 (0.33 -> 0.0): snap sharply back DOWN to OFF
+                        float tDown = Mathf.Clamp01((0.33f - _leverTripTimer) / 0.24f);
+                        breakerLever.localRotation = Quaternion.Slerp(onRot, offRot, tDown * tDown);
+                    }
                 }
                 else
                 {
-                    breakerLever.localRotation = Quaternion.Slerp(breakerLever.localRotation, _leverBaseRot, Time.deltaTime * 10f);
+                    breakerLever.localRotation = Quaternion.Slerp(breakerLever.localRotation, offRot, Time.deltaTime * 12f);
                 }
             }
 

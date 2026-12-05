@@ -59,6 +59,7 @@ namespace BunkerEscape.Editor
             EnsurePinIcon("Icon_LockingPin", sprites);
             EnsureWheelIcon("Icon_RepairedWheel", new Color(0.38f, 0.72f, 0.34f, 1f), true, sprites);
             EnsurePaperIcon("Icon_PaperNote", sprites);
+            EnsureUVFlashlightIcon("Icon_UVFlashlight", sprites);
 
             AssetDatabase.Refresh();
             foreach (string key in new List<string>(sprites.Keys))
@@ -268,6 +269,31 @@ namespace BunkerEscape.Editor
             WritePng(name, tex, map);
         }
 
+        private static void EnsureUVFlashlightIcon(string name, Dictionary<string, Sprite> map)
+        {
+            int s = 24;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            Color body = new Color(0.20f, 0.23f, 0.26f, 1f);
+            Color head = new Color(0.36f, 0.38f, 0.44f, 1f);
+            Color uvLens = new Color(0.64f, 0.34f, 1.00f, 1f);
+            Color beam = new Color(0.54f, 0.28f, 0.96f, 0.45f);
+            for (int y = 0; y < s; y++)
+            {
+                for (int x = 0; x < s; x++)
+                {
+                    Color c = Color.clear;
+                    int d = x + y;
+                    int diff = Mathf.Abs(x - y);
+                    if (d >= 8 && d <= 24 && diff <= 3) c = body;
+                    if (d >= 23 && d <= 28 && diff <= 4) c = head;
+                    if (d >= 27 && d <= 30 && diff <= 3) c = uvLens;
+                    if (d >= 31 && diff <= 4) c = beam;
+                    tex.SetPixel(x, y, c);
+                }
+            }
+            WritePng(name, tex, map);
+        }
+
         private static void WritePng(string name, Texture2D tex, Dictionary<string, Sprite> map)
         {
             byte[] png = tex.EncodeToPNG();
@@ -282,6 +308,10 @@ namespace BunkerEscape.Editor
             Color paperDark = new Color(0.56f, 0.51f, 0.40f, 1f);
             Color inkBlack = new Color(0.09f, 0.10f, 0.10f, 1f);
             Color inkRust = new Color(0.54f, 0.15f, 0.12f, 1f);
+            Color uvGlow = new Color(0.74f, 0.48f, 1.00f, 1f);
+            Color uvFaint = new Color(0.52f, 0.30f, 0.88f, 1f);
+            Color uvPaperBg = new Color(0.11f, 0.08f, 0.18f, 1f);
+            Color uvPaperEdge = new Color(0.24f, 0.18f, 0.36f, 1f);
             Color metalBase = new Color(0.11f, 0.13f, 0.13f, 1f);
             Color metalEdge = new Color(0.24f, 0.28f, 0.28f, 1f);
             Color matBase = new Color(0.10f, 0.16f, 0.19f, 1f);
@@ -289,58 +319,90 @@ namespace BunkerEscape.Editor
             Color goldInk = new Color(0.84f, 0.67f, 0.22f, 1f);
             Color chalkInk = new Color(0.87f, 0.86f, 0.80f, 1f);
 
-            // 1A. Zone 1 Auxiliary Bus Log — FRONT (512x512 crisp high-contrast sheet)
+            // 1A. Zone 1 UV Paper — Blank aged sheet glued onto Supply Shelf side (no visible ink)
+            var tUvBlank = MakeGrainedTex(512, 512, paperBase, paperDark, 101);
+            DrawOutlineRect(tUvBlank, 12, 12, 488, 488, 2, new Color(0.66f, 0.61f, 0.49f, 1f));
+            SaveTexAsset("Assets/Textures/Tex_UVPaper_Blank.png", tUvBlank);
+
+            // 1B. Zone 1 UV Paper — Transparent invisible ink overlay revealed under UV beam
+            var tUvInk = new Texture2D(512, 512, TextureFormat.RGBA32, false);
+            var clearPixels = new Color[512 * 512];
+            tUvInk.SetPixels(clearPixels);
+            DrawOutlineRect(tUvInk, 22, 22, 468, 468, 2, uvFaint);
+            DrawPixelText(tUvInk, "AUXILIARY BUS LOG", 34, 464, 3, uvGlow);
+            DrawPixelText(tUvInk, "BRING UP 10A TO 30A", 34, 398, 3, uvGlow);
+            DrawPixelText(tUvInk, "HIGHER FIRST TRIPS", 34, 354, 3, uvFaint);
+            DrawPixelText(tUvInk, "BAY ASSIGNMENT:", 34, 286, 3, uvGlow);
+            DrawPixelText(tUvInk, "I   - REMAINDER", 34, 244, 3, uvGlow);
+            DrawPixelText(tUvInk, "II  - PUMP MOTOR", 34, 204, 3, uvGlow);
+            DrawPixelText(tUvInk, "III - COOLANT LINE", 34, 164, 3, uvGlow);
+            DrawOutlineRect(tUvInk, 56, 56, 108, 76, 3, uvFaint);
+            DrawPixelText(tUvInk, "I", 101, 106, 3, uvGlow);
+            DrawOutlineRect(tUvInk, 202, 56, 108, 76, 3, uvFaint);
+            DrawPixelText(tUvInk, "II", 238, 106, 3, uvGlow);
+            DrawOutlineRect(tUvInk, 348, 56, 108, 76, 3, uvFaint);
+            DrawPixelText(tUvInk, "III", 375, 106, 3, uvGlow);
+            SaveTexAsset("Assets/Textures/Tex_UVPaper_UVInk.png", tUvInk);
+
+            // 1C. Zone 1 UV Paper — Opaque UV-lit close-up view for NoteOverlay
+            var tUvRevealed = MakeGrainedTex(512, 512, uvPaperBg, uvPaperEdge, 109);
+            DrawOutlineRect(tUvRevealed, 18, 18, 476, 476, 3, uvFaint);
+            DrawPixelText(tUvRevealed, "AUXILIARY BUS LOG", 34, 464, 3, uvGlow);
+            DrawPixelText(tUvRevealed, "BRING UP 10A TO 30A", 34, 398, 3, uvGlow);
+            DrawPixelText(tUvRevealed, "HIGHER FIRST TRIPS", 34, 354, 3, uvFaint);
+            DrawPixelText(tUvRevealed, "BAY ASSIGNMENT:", 34, 286, 3, uvGlow);
+            DrawPixelText(tUvRevealed, "I   - REMAINDER", 34, 244, 3, uvGlow);
+            DrawPixelText(tUvRevealed, "II  - PUMP MOTOR", 34, 204, 3, uvGlow);
+            DrawPixelText(tUvRevealed, "III - COOLANT LINE", 34, 164, 3, uvGlow);
+            DrawOutlineRect(tUvRevealed, 56, 56, 108, 76, 3, uvFaint);
+            DrawPixelText(tUvRevealed, "I", 101, 106, 3, uvGlow);
+            DrawOutlineRect(tUvRevealed, 202, 56, 108, 76, 3, uvFaint);
+            DrawPixelText(tUvRevealed, "II", 238, 106, 3, uvGlow);
+            DrawOutlineRect(tUvRevealed, 348, 56, 108, 76, 3, uvFaint);
+            DrawPixelText(tUvRevealed, "III", 375, 106, 3, uvGlow);
+            SaveTexAsset("Assets/Textures/Tex_UVPaper_Revealed.png", tUvRevealed);
+
+            // Keep legacy Notice filenames in sync (realistic bunker note text without game-UI prompts)
             var tNoticeFront = MakeGrainedTex(512, 512, paperBase, paperDark, 101);
             DrawOutlineRect(tNoticeFront, 12, 12, 488, 488, 3, paperDark);
-            DrawPixelText(tNoticeFront, "AUX BUS LOG - SHEET 4", 28, 466, 3, inkBlack);
-            DrawPixelText(tNoticeFront, "[FRONT: COLD-START]", 28, 412, 3, inkRust);
-            DrawPixelText(tNoticeFront, "1. SEAT FUSES STRICTLY", 28, 344, 3, inkBlack);
-            DrawPixelText(tNoticeFront, "   FROM LOWEST AMPERAGE", 28, 304, 3, inkBlack);
-            DrawPixelText(tNoticeFront, "   TO HIGHEST AMPERAGE.", 28, 264, 3, inkBlack);
-            DrawPixelText(tNoticeFront, "2. HIGHER LOAD FIRST", 28, 196, 3, inkBlack);
-            DrawPixelText(tNoticeFront, "   WILL TRIP BREAKER.", 28, 156, 3, inkBlack);
-            DrawPixelText(tNoticeFront, "(FLIP FOR BAY MAP >>)", 28, 66, 3, inkRust);
+            DrawPixelText(tNoticeFront, "AUXILIARY BUS LOG", 28, 466, 3, inkBlack);
+            DrawPixelText(tNoticeFront, "BRING UP 10A TO 30A", 28, 394, 3, inkBlack);
+            DrawPixelText(tNoticeFront, "HIGHER FIRST TRIPS", 28, 350, 3, inkRust);
+            DrawPixelText(tNoticeFront, "SWITCH LEVER LAST.", 28, 286, 3, inkBlack);
             SaveTexAsset("Assets/Textures/Tex_Sign_PowerNotice.png", tNoticeFront);
 
-            // 1B. Zone 1 Auxiliary Bus Log — BACK SIDE (512x512 wiring bay map)
             var tNoticeBack = MakeGrainedTex(512, 512, paperBase, paperDark, 109);
             DrawOutlineRect(tNoticeBack, 12, 12, 488, 488, 3, paperDark);
-            DrawPixelText(tNoticeBack, "AUX BUS LOG - BACK SIDE", 28, 466, 3, inkBlack);
-            DrawPixelText(tNoticeBack, "[BAY WIRING DIAGRAM]", 28, 412, 3, inkRust);
-            DrawPixelText(tNoticeBack, "- CENTER (II) = MOTOR", 28, 344, 3, inkBlack);
-            DrawPixelText(tNoticeBack, "- RIGHT (III) = COOLANT", 28, 304, 3, inkBlack);
-            DrawPixelText(tNoticeBack, "- LEFT (I)  = REMAINDER", 28, 264, 3, inkBlack);
-            DrawPixelText(tNoticeBack, "PULL MASTER LEVER LAST.", 28, 206, 3, inkRust);
+            DrawPixelText(tNoticeBack, "BAY ASSIGNMENT", 28, 466, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "I   - REMAINDER", 28, 364, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "II  - PUMP MOTOR", 28, 324, 3, inkBlack);
+            DrawPixelText(tNoticeBack, "III - COOLANT LINE", 28, 284, 3, inkBlack);
             DrawOutlineRect(tNoticeBack, 56, 86, 108, 84, 3, inkBlack);
             DrawPixelText(tNoticeBack, "I", 101, 140, 3, inkBlack);
             DrawOutlineRect(tNoticeBack, 202, 86, 108, 84, 3, inkBlack);
             DrawPixelText(tNoticeBack, "II", 238, 140, 3, inkBlack);
             DrawOutlineRect(tNoticeBack, 348, 86, 108, 84, 3, inkBlack);
             DrawPixelText(tNoticeBack, "III", 375, 140, 3, inkBlack);
-            DrawPixelText(tNoticeBack, "(FLIP TO FRONT <<)", 28, 50, 3, inkRust);
             SaveTexAsset("Assets/Textures/Tex_Sign_PowerNotice_Back.png", tNoticeBack);
 
-            // 2A. Zone 3 Shift Log Clipboard — FRONT (512x512)
+            // 2A. Zone 3 Shift Log Clipboard — FRONT (512x512, authentic maintenance memo)
             var tClipFront = MakeGrainedTex(512, 512, paperBase, paperDark, 202);
             DrawOutlineRect(tClipFront, 12, 12, 488, 488, 3, paperDark);
-            DrawPixelText(tClipFront, "SHIFT LOG #19", 28, 466, 3, inkBlack);
-            DrawPixelText(tClipFront, "[GATE C RE-KEYED]", 28, 412, 3, inkRust);
-            DrawPixelText(tClipFront, "OLD WALL CODE LEAKED.", 28, 344, 3, inkBlack);
-            DrawPixelText(tClipFront, "RE-KEYED 3-DIAL LOCK", 28, 304, 3, inkBlack);
-            DrawPixelText(tClipFront, "USING COOLING PIPES", 28, 264, 3, inkBlack);
-            DrawPixelText(tClipFront, "AND PUMP CHAMBER.", 28, 224, 3, inkBlack);
-            DrawPixelText(tClipFront, "(FLIP FOR FORMULA >>)", 28, 66, 3, inkRust);
+            DrawPixelText(tClipFront, "MAINTENANCE SHIFT #19", 28, 466, 3, inkBlack);
+            DrawPixelText(tClipFront, "GATE C LOCK CHANGED", 28, 404, 3, inkRust);
+            DrawPixelText(tClipFront, "OLD WALL CODE LEAKED.", 28, 336, 3, inkBlack);
+            DrawPixelText(tClipFront, "SET NEW COMBINATION", 28, 296, 3, inkBlack);
+            DrawPixelText(tClipFront, "FROM COOLING PIPES", 28, 256, 3, inkBlack);
+            DrawPixelText(tClipFront, "AND PUMP CHAMBER.", 28, 216, 3, inkBlack);
             SaveTexAsset("Assets/Textures/Tex_Sign_ClipboardNote.png", tClipFront);
 
             // 2B. Zone 3 Shift Log Clipboard — BACK (512x512)
             var tClipBack = MakeGrainedTex(512, 512, paperBase, paperDark, 209);
             DrawOutlineRect(tClipBack, 12, 12, 488, 488, 3, paperDark);
-            DrawPixelText(tClipBack, "GATE C FORMULA", 28, 466, 3, inkBlack);
-            DrawPixelText(tClipBack, "[3-WHEEL PADLOCK]", 28, 412, 3, inkRust);
-            DrawPixelText(tClipBack, "1ST DIAL: BLU - YEL", 28, 324, 3, inkBlack);
-            DrawPixelText(tClipBack, "2ND DIAL: RED + RED", 28, 264, 3, inkBlack);
-            DrawPixelText(tClipBack, "3RD DIAL: PUMP GAUGES", 28, 204, 3, inkBlack);
-            DrawPixelText(tClipBack, "(FLIP TO FRONT <<)", 28, 66, 3, inkRust);
+            DrawPixelText(tClipBack, "GATE C COMBINATION", 28, 466, 3, inkBlack);
+            DrawPixelText(tClipBack, "1ST: BLUE - YELLOW", 28, 354, 3, inkBlack);
+            DrawPixelText(tClipBack, "2ND: RED + RED", 28, 294, 3, inkBlack);
+            DrawPixelText(tClipBack, "3RD: PUMP GAUGES", 28, 234, 3, inkBlack);
             SaveTexAsset("Assets/Textures/Tex_Sign_ClipboardNote_Back.png", tClipBack);
 
             // 3. Zone 4 Hatch Plaque (256x128 dark engraved metal)
@@ -363,6 +425,9 @@ namespace BunkerEscape.Editor
             SaveTexAsset("Assets/Textures/Tex_Sign_WorkbenchMat.png", tMat);
 
             AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_UVPaper_Blank.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_UVPaper_UVInk.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/Textures/Tex_UVPaper_Revealed.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_PowerNotice.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_PowerNotice_Back.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_ClipboardNote.png", ImportAssetOptions.ForceUpdate);
@@ -522,6 +587,24 @@ namespace BunkerEscape.Editor
             mats["FirstAid"] = MakeTexMat(lit, "M_FirstAid", "Assets/Textures/Tex_FirstAid_White_BaseColor.png", 0.1f, 0.35f);
             mats["BandageCloth"] = MakeTexMat(lit, "M_BandageCloth", "Assets/Textures/Tex_Bandage_Cloth_BaseColor.png", 0f, 0.1f);
             mats["SignNotice"] = MakeTexMat(lit, "M_SignNotice", "Assets/Textures/Tex_Sign_PowerNotice.png", 0f, 0.2f);
+            mats["UVPaperBlank"] = MakeTexMat(lit, "M_UVPaperBlank", "Assets/Textures/Tex_UVPaper_Blank.png", 0f, 0.1f);
+
+            var uvInkMat = MakeTexMat(lit, "M_UVPaperInk", "Assets/Textures/Tex_UVPaper_UVInk.png", 0f, 0f);
+            uvInkMat.SetFloat("_Surface", 1f);
+            uvInkMat.SetFloat("_Blend", 0f);
+            uvInkMat.SetFloat("_SrcBlend", 5f);
+            uvInkMat.SetFloat("_DstBlend", 10f);
+            uvInkMat.SetFloat("_ZWrite", 0f);
+            uvInkMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            uvInkMat.renderQueue = 3000;
+            uvInkMat.SetColor("_BaseColor", new Color(0.72f, 0.48f, 1.0f, 0f));
+            var uvTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_UVPaper_UVInk.png");
+            if (uvTex != null) uvInkMat.SetTexture("_EmissionMap", uvTex);
+            uvInkMat.EnableKeyword("_EMISSION");
+            uvInkMat.SetColor("_EmissionColor", Color.black);
+            EditorUtility.SetDirty(uvInkMat);
+            mats["UVPaperInk"] = uvInkMat;
+
             mats["SignClipboard"] = MakeTexMat(lit, "M_SignClipboard", "Assets/Textures/Tex_Sign_ClipboardNote.png", 0f, 0.2f);
             mats["SignPlaque"] = MakeTexMat(lit, "M_SignPlaque", "Assets/Textures/Tex_Sign_HatchPlaque.png", 0.5f, 0.3f);
             mats["SignGauge"] = MakeTexMat(lit, "M_SignGauge", "Assets/Textures/Tex_Sign_PressureGauge.png", 0f, 0.3f);

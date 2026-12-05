@@ -11,7 +11,8 @@ namespace BunkerEscape.Gameplay
         LockingPin = 4,
         RepairedHatchWheel = 5,
         BlueFuse = 6,
-        AuxBusLog = 7
+        AuxBusLog = 7,
+        UVFlashlight = 8
     }
 
     public readonly struct ItemMetadata
@@ -68,9 +69,14 @@ namespace BunkerEscape.Gameplay
                     new Color(0.42f, 0.72f, 0.38f, 1f)),
                 InventoryItemId.AuxBusLog => new ItemMetadata(
                     "Auxiliary Bus Log",
-                    "Crumpled two-sided maintenance log found beneath the supply shelf. Click READ PAPER (or press [F] while holding) to flip and read both sides.",
+                    "Maintenance note found in the bunker.",
                     "Icon_PaperNote",
                     new Color(0.84f, 0.78f, 0.62f, 1f)),
+                InventoryItemId.UVFlashlight => new ItemMetadata(
+                    "UV Flashlight",
+                    "Compact ultraviolet inspection torch. Press [F] or Left-Click while holding to toggle beam and reveal invisible ink.",
+                    "Icon_UVFlashlight",
+                    new Color(0.58f, 0.42f, 0.96f, 1f)),
                 _ => new ItemMetadata("", "", "", Color.clear)
             };
         }

@@ -11,10 +11,10 @@ namespace BunkerEscape.Gameplay
             fuseBox = owner;
         }
 
-        public string PromptText => "[E] Pull Master Breaker Lever";
+        public string PromptText => "[E] Switch Master Breaker ON";
 
         public bool CanInteract(PlayerInteractor interactor) =>
-            fuseBox != null && fuseBox.IsDoorOpen && !fuseBox.IsSolved;
+            fuseBox != null && fuseBox.IsDoorOpen && !fuseBox.IsSolved && !fuseBox.IsTripping;
 
         public void Interact(PlayerInteractor interactor)
         {

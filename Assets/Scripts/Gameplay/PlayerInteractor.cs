@@ -15,6 +15,7 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private PauseMenuController pauseMenu;
         [SerializeField] private DialLockUIController dialLockUI;
         [SerializeField] private HallucinationController hallucination;
+        [SerializeField] private FirstPersonHeldItem heldItem;
         [SerializeField] private float interactDistance = 2.6f;
 
         private IInteractable _currentTarget;
@@ -26,6 +27,7 @@ namespace BunkerEscape.Gameplay
         public InventoryUIController InventoryUI => inventoryUI;
         public DialLockUIController DialLockUI => dialLockUI;
         public HallucinationController Hallucination => hallucination;
+        public FirstPersonHeldItem HeldItem => heldItem;
         public bool HasInteractedOnce { get; private set; }
 
         public void Configure(
@@ -36,7 +38,8 @@ namespace BunkerEscape.Gameplay
             NoteOverlayController noteUi,
             PauseMenuController pauseUi,
             DialLockUIController dialUi,
-            HallucinationController hallu)
+            HallucinationController hallu,
+            FirstPersonHeldItem heldRig = null)
         {
             controller = ctrl;
             inventory = inv;
@@ -46,6 +49,7 @@ namespace BunkerEscape.Gameplay
             pauseMenu = pauseUi;
             dialLockUI = dialUi;
             hallucination = hallu;
+            heldItem = heldRig;
         }
 
         private void Update()
@@ -100,6 +104,15 @@ namespace BunkerEscape.Gameplay
                     if (hud != null) hud.SetInteractPrompt(string.Empty, false);
                     inventoryUI.OpenAuxBusLogFromGameplay();
                     return;
+                }
+            }
+            else if (inventory != null && inventory.SelectedItem == InventoryItemId.UVFlashlight && heldItem != null)
+            {
+                var mouse = Mouse.current;
+                bool togglePressed = kb.fKey.wasPressedThisFrame || (mouse != null && mouse.leftButton.wasPressedThisFrame);
+                if (togglePressed)
+                {
+                    heldItem.ToggleUVLight();
                 }
             }
 

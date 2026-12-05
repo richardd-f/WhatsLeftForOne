@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BunkerEscape.Core;
 using BunkerEscape.Gameplay;
+using BunkerEscape.Gameplay.Interactables;
 using BunkerEscape.UI;
 using UnityEditor;
 using UnityEngine;
@@ -74,7 +75,7 @@ namespace BunkerEscape.Editor
             var halluGo = new GameObject("HallucinationController");
             var hallu = halluGo.AddComponent<HallucinationController>();
 
-            interactor.Configure(fpc, inv, hudCtrl, invCtrl, noteCtrl, pauseCtrl, dialCtrl, hallu);
+            interactor.Configure(fpc, inv, hudCtrl, invCtrl, noteCtrl, pauseCtrl, dialCtrl, hallu, heldItem);
 
             // =========================================================================
             // ZONE 1 — ENTRY AIRLOCK & DRY ALCOVE (X: -3..+3, Z: 0..5, Y: 0)
@@ -161,18 +162,36 @@ namespace BunkerEscape.Editor
             AddPickupSphere(redFuseObj);
             redFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.RedFuse);
 
-            // Dropped 2-sided Auxiliary Bus Log paper resting face-up on floor slab (top Y=0.10) at bottom of Supply Shelf
-            var auxLogObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", z1, new Vector3(-2.14f, 0.108f, 1.46f), new Vector3(-90f, 75f, 0f), mats["SignNotice"], true, "Pickup_AuxBusLog");
-            auxLogObj.transform.localScale = new Vector3(1.15f, 1.15f, 1f);
-            AddPickupSphere(auxLogObj, 0.28f);
-            auxLogObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.AuxBusLog);
+            // Blank UV-ink paper glued onto the North side panel of the Supply Shelf (revealed live by Father's UV torch)
+            var shelfPaperObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", z1, new Vector3(-2.55f, 1.24f, 2.156f), Vector3.zero, mats["UVPaperBlank"], true, "Z1_ShelfUVPaper");
+            shelfPaperObj.transform.localScale = new Vector3(0.95f, 0.95f, 1f);
+            AddPickupSphere(shelfPaperObj, 0.30f);
+
+            var shelfTapeTop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            shelfTapeTop.name = "Z1_ShelfUVPaper_TapeTop";
+            shelfTapeTop.transform.SetParent(shelfPaperObj.transform, false);
+            shelfTapeTop.transform.localPosition = new Vector3(0f, 0.22f, 0.004f);
+            shelfTapeTop.transform.localScale = new Vector3(0.11f, 0.025f, 0.008f);
+            Object.DestroyImmediate(shelfTapeTop.GetComponent<Collider>());
+            shelfTapeTop.GetComponent<Renderer>().sharedMaterial = mats["BandageCloth"];
+
+            var shelfPaperInkObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_PowerNotice", shelfPaperObj.transform, new Vector3(0f, 0f, 0.003f), Vector3.zero, mats["UVPaperInk"], false, "Z1_ShelfUVPaper_Ink");
+            var texUvBlank = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_UVPaper_Blank.png");
+            var texUvRevealed = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_UVPaper_Revealed.png");
+            shelfPaperObj.AddComponent<UVPaperRevealable>().Configure(
+                shelfPaperInkObj.GetComponent<MeshRenderer>(),
+                heldItem,
+                camGo.transform,
+                texUvBlank,
+                texUvRevealed,
+                "Auxiliary Bus Log");
 
             // Openable East-facing Fuse Panel with interior dark backboard, 3 selectable bays (Left=I, Center=II, Right=III), and enclosed lever
             var fuseBody = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_FuseBox_Body", z1, new Vector3(-2.68f, 1.05f, 3.10f), new Vector3(0f, 90f, 0f), mats["SteelOlive"], false, "Z1_FuseBox");
             fuseBody.transform.localScale = Vector3.one * 1.22f;
             var closedCol = fuseBody.AddComponent<BoxCollider>();
-            closedCol.center = new Vector3(0f, 0.49f, 0.01f);
-            closedCol.size = new Vector3(0.70f, 0.98f, 0.28f);
+            closedCol.center = new Vector3(0f, 0.49f, 0.03f);
+            closedCol.size = new Vector3(0.70f, 0.98f, 0.31f);
 
             var bayBack = GameObject.CreatePrimitive(PrimitiveType.Cube);
             bayBack.name = "Z1_FuseBayBackboard";
@@ -184,7 +203,7 @@ namespace BunkerEscape.Editor
 
             var fuseDoorPivot = new GameObject("Z1_FuseDoorHinge").transform;
             fuseDoorPivot.SetParent(fuseBody.transform, false);
-            fuseDoorPivot.localPosition = new Vector3(0.325f, 0.08f, 0.11f);
+            fuseDoorPivot.localPosition = new Vector3(0.325f, 0.08f, 0.155f);
             var fuseDoor = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_FuseBox_Door", fuseDoorPivot, Vector3.zero, Vector3.zero, mats["SteelDark"], false, "Z1_FuseBox_Door");
 
             var bayColliders = new Collider[3];
@@ -223,9 +242,11 @@ namespace BunkerEscape.Editor
                 bayGo.AddComponent<FuseSocketInteractable>();
             }
 
-            var leverObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_BreakerLever", fuseBody.transform, new Vector3(-0.18f, 0.24f, 0.055f), new Vector3(35f, 0f, 0f), mats["SteelRed"], false, "Fuse_BreakerLever");
+            var leverObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_BreakerLever", fuseBody.transform, new Vector3(-0.18f, 0.28f, 0.045f), new Vector3(135f, 0f, 0f), mats["SteelRed"], false, "Fuse_BreakerLever");
+            leverObj.transform.localScale = Vector3.one * 0.56f;
             var leverCol = leverObj.AddComponent<BoxCollider>();
-            leverCol.size = new Vector3(0.18f, 0.30f, 0.18f);
+            leverCol.center = new Vector3(0f, 0.14f, 0f);
+            leverCol.size = new Vector3(0.24f, 0.36f, 0.24f);
             leverCol.isTrigger = true;
             var breakerInteract = leverObj.AddComponent<FuseBreakerInteractable>();
 
@@ -240,8 +261,8 @@ namespace BunkerEscape.Editor
             father.AddComponent<DialogueInteractable>().Configure(
                 "Talk to Father",
                 new[] {
-                    "Father: \"My ankle's pinned bad, hon... don't wait on me. Get that inner bulkhead powered.\"",
-                    "Father: \"Take the flashlight beam if you need—we're dry right here.\""
+                    "Father: \"My ankle's pinned bad, hon... I dropped my UV torch right beside the first-aid kit.\"",
+                    "Father: \"Take it — one of the mechanics scribbled the bus order on that paper stuck to the shelf in UV ink.\""
                 });
 
             var daughter = BunkerAssetFactory.SpawnWholeFbx(FbxDaughter, z1, new Vector3(1.98f, 0f, 3.12f), new Vector3(0f, 130f, 0f), mats["CharDaughter"], "Alcove_Daughter");
@@ -254,15 +275,22 @@ namespace BunkerEscape.Editor
                     "Daughter: \"I'll stay right here with Dad.\""
                 });
 
-            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_BandageRoll", z1, new Vector3(2.02f, 0f, 2.52f), Vector3.zero, mats["BandageCloth"], false, "Alcove_BandageRoll"), 0.0f);
-            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_FirstAidKit", z1, new Vector3(1.66f, 0f, 2.94f), new Vector3(0f, 25f, 0f), mats["FirstAid"], false, "Alcove_FirstAidKit"), 0.0f);
-            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_PocketFlashlight", z1, new Vector3(1.48f, 0f, 2.12f), new Vector3(0f, 65f, 0f), mats["SteelDark"], false, "Alcove_Flashlight"), 0.0f);
-            CreatePointLight(z1, "Light_Alcove_Flashlight", new Vector3(1.85f, 0.55f, 2.45f), new Color(1.0f, 0.85f, 0.62f, 1f), 5.0f, 5.5f);
+            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_BandageRoll", z1, new Vector3(2.02f, 0.10f, 2.52f), Vector3.zero, mats["BandageCloth"], false, "Alcove_BandageRoll"), 0.10f);
+            BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_FirstAidKit", z1, new Vector3(1.66f, 0.10f, 2.94f), new Vector3(0f, 25f, 0f), mats["FirstAid"], false, "Alcove_FirstAidKit"), 0.10f);
+            var uvTorchObj = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_PocketFlashlight", z1, new Vector3(1.44f, 0.10f, 2.66f), new Vector3(0f, 55f, 0f), mats["SteelDark"], true, "Pickup_UVFlashlight");
+            uvTorchObj.transform.localScale = Vector3.one * 1.45f;
+            BunkerAssetFactory.PlaceBottomAt(uvTorchObj, 0.10f);
+            AddPickupSphere(uvTorchObj, 0.28f);
+            uvTorchObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.UVFlashlight);
+            CreatePointLight(z1, "Light_Alcove_UVGlow", new Vector3(1.44f, 0.42f, 2.66f), new Color(0.64f, 0.36f, 1.0f, 1f), 2.4f, 3.0f);
+            CreatePointLight(z1, "Light_Alcove_Flashlight", new Vector3(1.85f, 0.55f, 2.45f), new Color(1.0f, 0.85f, 0.62f, 1f), 4.8f, 5.5f);
 
-            var blueFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Blue", z1, new Vector3(1.86f, 0.0f, 2.74f), new Vector3(90f, -40f, 0f), mats["PipeBlue"], true, "Pickup_BlueFuse");
-            BunkerAssetFactory.PlaceBottomAt(blueFuseObj, 0.0f);
-            AddPickupSphere(blueFuseObj, 0.26f);
+            var blueFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Blue", z1, new Vector3(-1.18f, 0.10f, 0.64f), new Vector3(90f, -35f, 0f), mats["PipeBlue"], true, "Pickup_BlueFuse");
+            blueFuseObj.transform.localScale = Vector3.one * 1.35f;
+            BunkerAssetFactory.PlaceBottomAt(blueFuseObj, 0.10f);
+            AddPickupSphere(blueFuseObj, 0.28f);
             blueFuseObj.AddComponent<PickupItemInteractable>().Configure(InventoryItemId.BlueFuse);
+            CreatePointLight(z1, "Light_BlueFuse_Accent", new Vector3(-1.18f, 0.58f, 0.68f), new Color(0.28f, 0.62f, 1.0f, 1f), 1.6f, 2.4f);
 
             BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxP4Props, "Puzzle4_StorageCrate", z1, new Vector3(2.35f, 0f, 0.78f), Vector3.zero, mats["SteelOlive"], true, "Alcove_SupplyCrate"), 0.0f);
             var yellowFuseObj = BunkerAssetFactory.SpawnSubMesh(FbxP1, "Puzzle1_Fuse_Yellow", z1, new Vector3(2.25f, 0.75f, 0.82f), new Vector3(90f, 35f, 0f), mats["PipeYellow"], true, "Pickup_YellowFuse");
@@ -592,11 +620,25 @@ namespace BunkerEscape.Editor
             GameObject visPin = SpawnHeldVisual(FbxP4B, "Puzzle4_LockingPin", "Held_LockingPin", grip, new Vector3(32f, -32f, 24f), 1.05f, mats["SteelDark"]);
             GameObject visRepaired = SpawnHeldVisual(FbxP4Repaired, "Puzzle4_RepairedWheel", "Held_RepairedWheel", grip, new Vector3(55f, -35f, 15f), 0.36f, mats["KitWheel"]);
             GameObject visAuxLog = SpawnHeldVisual(FbxP1, "Puzzle1_PowerNotice", "Held_AuxBusLog", grip, new Vector3(-28f, 165f, 8f), 0.48f, mats["SignNotice"]);
+            GameObject visUvTorch = SpawnHeldVisual(FbxAtmo, "Prop_PocketFlashlight", "Held_UVFlashlight", grip, new Vector3(6f, -12f, 0f), 1.35f, mats["SteelDark"]);
+
+            var uvSpotGo = new GameObject("UVFlashlightSpot");
+            uvSpotGo.transform.SetParent(camTransform, false);
+            uvSpotGo.transform.localPosition = new Vector3(0.16f, -0.10f, 0.25f);
+            uvSpotGo.transform.localRotation = Quaternion.identity;
+            var uvSpot = uvSpotGo.AddComponent<Light>();
+            uvSpot.type = LightType.Spot;
+            uvSpot.color = new Color(0.64f, 0.34f, 1.0f, 1f);
+            uvSpot.intensity = 24f;
+            uvSpot.range = 6.5f;
+            uvSpot.spotAngle = 44f;
+            uvSpot.innerSpotAngle = 22f;
+            uvSpot.enabled = false;
 
             var fillLight = CreatePointLight(rigRoot, "HeldItemFillLight", new Vector3(-0.10f, 0.22f, -0.10f), new Color(1f, 0.94f, 0.85f, 1f), 0.24f, 1.0f);
 
             var held = playerGo.AddComponent<FirstPersonHeldItem>();
-            held.Configure(inv, rigRoot, armRoot.gameObject, visRed, visYellow, visBlue, visWheel, visPin, visRepaired, fillLight, visAuxLog);
+            held.Configure(inv, rigRoot, armRoot.gameObject, visRed, visYellow, visBlue, visWheel, visPin, visRepaired, fillLight, visAuxLog, visUvTorch, uvSpot);
             return held;
         }
 
