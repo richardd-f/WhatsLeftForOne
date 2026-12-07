@@ -42,7 +42,7 @@ namespace BunkerEscape.Gameplay
         private bool _gameOverTriggered;
         private float _purgeTimer;
         private float _purgeStartLevel;
-        private int _lastLitBars = -1;
+        private float _lastRenderedLevel = -1f;
         private int _lastDisplayedPpm = -1;
         private bool _lastSafeState;
         private bool _lastVentState;
@@ -55,7 +55,7 @@ namespace BunkerEscape.Gameplay
         private void Awake()
         {
             _co2Level = Mathf.Clamp01(startLevel);
-            _lastLitBars = -1;
+            _lastRenderedLevel = -1f;
             _lastDisplayedPpm = -1;
             RefreshVisuals(force: true);
         }
@@ -143,17 +143,6 @@ namespace BunkerEscape.Gameplay
             RefreshVisuals(force: false);
         }
 
-        private int ComputeLitBars(float level)
-        {
-            if (level >= 0.999f) return 6;
-            if (level >= 0.833f) return 5;
-            if (level >= 0.667f) return 4;
-            if (level >= 0.499f) return 3;
-            if (level >= 0.333f) return 2;
-            if (level >= 0.10f) return 1;
-            return 0;
-        }
-
         private static Color GetBarColor(int index)
         {
             if (index <= 1) return GreenBarColor;
@@ -164,31 +153,33 @@ namespace BunkerEscape.Gameplay
 
         private void RefreshVisuals(bool force)
         {
-            int litBars = ComputeLitBars(_co2Level);
             int ppm = Mathf.RoundToInt(Mathf.Lerp(450f, 5000f, _co2Level));
             bool isSafe = _doorUnlocked;
             bool isVent = _ventilating;
 
-            if (!force && litBars == _lastLitBars && ppm == _lastDisplayedPpm &&
-                isSafe == _lastSafeState && isVent == _lastVentState)
+            if (!force && Mathf.Abs(_co2Level - _lastRenderedLevel) < 0.002f &&
+                ppm == _lastDisplayedPpm && isSafe == _lastSafeState && isVent == _lastVentState)
             {
                 return;
             }
 
-            _lastLitBars = litBars;
+            _lastRenderedLevel = _co2Level;
             _lastDisplayedPpm = ppm;
             _lastSafeState = isSafe;
             _lastVentState = isVent;
 
             if (Application.isPlaying && barRenderers != null)
             {
-                for (int i = 0; i < barRenderers.Length; i++)
+                int count = barRenderers.Length;
+                float segSize = count > 0 ? 1f / count : 1f;
+                for (int i = 0; i < count; i++)
                 {
                     var r = barRenderers[i];
                     if (r == null) continue;
-                    bool lit = i < litBars;
-                    Color baseCol = lit ? GetBarColor(i) : DimBarColor;
-                    Color emCol = lit ? baseCol * (i == 5 ? 2.4f : 1.7f) : Color.black;
+                    float fill = Mathf.Clamp01((_co2Level - i * segSize) / segSize);
+                    Color targetCol = GetBarColor(i);
+                    Color baseCol = Color.Lerp(DimBarColor, targetCol, fill);
+                    Color emCol = fill > 0.01f ? targetCol * (fill * (i == count - 1 ? 2.4f : 1.7f)) : Color.black;
 
                     Material mat = r.material;
                     mat.SetColor(BaseColorId, baseCol);

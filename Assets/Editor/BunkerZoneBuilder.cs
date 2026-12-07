@@ -155,8 +155,8 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Glass", z1, new Vector3(0.65f, 3.55f, 3.35f), new Vector3(180f, 0f, 0f), mats["KitLightGlass"], false, "Z1_Light_North_Glass");
             var lgtNorth = CreatePointLight(z1, "Light_Int_North", new Vector3(0.65f, 3.15f, 3.35f), RetroPalette.FluorescentSick, 6.5f, 8.5f);
 
-            // Zone 1 Exhaust Fan (mounted high on North wall above monitor; starts DEAD -> CO2 rising)
-            var z1Fan = BuildVentilationFan("Z1_VentFan", z1, new Vector3(-2.05f, 2.75f, 4.76f), Vector3.zero, false, mats);
+            // Zone 1 Exhaust Fan (mounted on West side wall above Fuse Box; starts DEAD -> CO2 rising)
+            var z1Fan = BuildVentilationFan("Z1_VentFan", z1, new Vector3(-2.76f, 2.82f, 3.10f), new Vector3(0f, -90f, 0f), false, mats);
 
             // West Wall: Supply Shelf + Red Fuse + Power Notice + Auxiliary Fuse Box
             var shelf = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_SupplyShelf", z1, new Vector3(-2.55f, 0f, 1.55f), new Vector3(0f, 90f, 0f), mats["SteelDark"], false, "Z1_SupplyShelf");
@@ -990,17 +990,24 @@ namespace BunkerEscape.Editor
             MakePart("Frame_Left", PrimitiveType.Cube, new Vector3(-0.42f, 0f, 0f), new Vector3(0.08f, 0.76f, 0.14f), Vector3.zero, steelMat, root.transform);
             MakePart("Frame_Right", PrimitiveType.Cube, new Vector3(0.42f, 0f, 0f), new Vector3(0.08f, 0.76f, 0.14f), Vector3.zero, steelMat, root.transform);
 
-            // Rotating hub + 4 pitched blades
+            // Rotating hub + 7 rounded pitched blades
             var pivot = new GameObject("BladePivot").transform;
             pivot.SetParent(root.transform, false);
             pivot.localPosition = new Vector3(0f, 0f, -0.005f);
             MakePart("Fan_Hub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.18f, 0.045f, 0.18f), new Vector3(90f, 0f, 0f), steelMat, pivot);
-            for (int i = 0; i < 4; i++)
+            const int bladeCount = 7;
+            for (int i = 0; i < bladeCount; i++)
             {
                 var arm = new GameObject($"BladeArm_{i}").transform;
                 arm.SetParent(pivot, false);
-                arm.localRotation = Quaternion.Euler(0f, 0f, i * 90f);
-                MakePart($"Fan_Blade_{i}", PrimitiveType.Cube, new Vector3(0f, 0.21f, 0f), new Vector3(0.15f, 0.28f, 0.014f), new Vector3(0f, 22f, 0f), bladeMat, arm);
+                arm.localRotation = Quaternion.Euler(0f, 0f, i * (360f / bladeCount));
+
+                var bladeHolder = new GameObject($"BladePitch_{i}").transform;
+                bladeHolder.SetParent(arm, false);
+                bladeHolder.localPosition = new Vector3(0f, 0.21f, 0f);
+                bladeHolder.localRotation = Quaternion.Euler(0f, 24f, 0f);
+
+                MakePart($"Fan_Blade_{i}", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.145f, 0.009f, 0.30f), new Vector3(90f, 0f, 0f), bladeMat, bladeHolder);
             }
 
             // Protective front grate bars + status LED
