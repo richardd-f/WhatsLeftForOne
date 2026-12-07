@@ -96,6 +96,7 @@ namespace BunkerEscape.Core
 
         public void SetState(GameState newState)
         {
+            if (CurrentState == GameState.Drowned && _isTransitioning) return;
             CurrentState = newState;
 
             switch (newState)
@@ -179,6 +180,31 @@ namespace BunkerEscape.Core
             RunElapsedSeconds = 0f;
             PuzzlesSolvedCount = 0;
             StartCoroutine(TransitionToScene(SceneGameplay, GameState.Playing, RetroPalette.FadeBlack, 0.35f, false));
+        }
+
+        public void Drown()
+        {
+            TriggerGameOver("You drowned.");
+        }
+
+        public void TriggerGameOver(string message)
+        {
+            if (_isTransitioning || CurrentState == GameState.Paused ||
+                CurrentState == GameState.EndingTransition || CurrentState == GameState.Ending) return;
+            StartCoroutine(GameOverRoutine(string.IsNullOrEmpty(message) ? "Game Over." : message));
+        }
+
+        private IEnumerator GameOverRoutine(string message)
+        {
+            _isTransitioning = true;
+            SetState(GameState.Drowned);
+            yield return Fader.FadeTo(RetroPalette.FadeBlack, 1f, 0.7f);
+            Fader.SetMessage(message);
+            yield return new WaitForSecondsRealtime(2f);
+            Fader.SetMessage(string.Empty);
+            _isTransitioning = false;
+            SetState(GameState.Boot);
+            RestartGameplay();
         }
 
         public void ReturnToMainMenu()

@@ -733,6 +733,7 @@ namespace BunkerEscape.Editor
             mats["WarmGlow"] = MakeEmissiveMat(lit, "M_WarmGlow", RetroPalette.AccentOchre, RetroPalette.AccentOchre * 1.4f);
             mats["MeterBarWhite"] = MakeEmissiveMat(lit, "M_MeterBarWhite", new Color(0.92f, 0.94f, 0.96f, 1f), new Color(0.90f, 0.92f, 0.95f, 1f) * 1.4f);
             mats["MeterBarYellow"] = MakeEmissiveMat(lit, "M_MeterBarYellow", new Color(0.96f, 0.78f, 0.14f, 1f), new Color(0.96f, 0.76f, 0.12f, 1f) * 1.6f);
+            mats["MeterBarGreen"] = MakeEmissiveMat(lit, "M_MeterBarGreen", new Color(0.22f, 0.88f, 0.43f, 1f), new Color(0.22f, 0.88f, 0.43f, 1f) * 1.7f);
             mats["MeterBarDim"] = MakeEmissiveMat(lit, "M_MeterBarDim", new Color(0.14f, 0.14f, 0.14f, 1f), Color.black);
 
             var stainMat = MakeCutoutMat(lit, "M_Z2FloorStain", "Assets/Textures/Tex_Z2_FloorStainClue.png");
@@ -751,10 +752,8 @@ namespace BunkerEscape.Editor
             AssetDatabase.CreateAsset(waterMat, "Assets/Materials/M_WaterFlood.mat");
             mats["WaterFlood"] = waterMat;
 
-            var steamMat = new Material(lit);
-            steamMat.SetFloat("_Surface", 1f);
+            var steamMat = new Material(Shader.Find("Bunker Escape/Steam Jet"));
             steamMat.SetColor("_BaseColor", new Color(0.84f, 0.88f, 0.90f, 0.45f));
-            steamMat.SetFloat("_Smoothness", 0.1f);
             steamMat.renderQueue = 3000;
             AssetDatabase.CreateAsset(steamMat, "Assets/Materials/M_SteamJet.mat");
             mats["SteamJet"] = steamMat;

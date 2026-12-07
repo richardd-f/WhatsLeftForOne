@@ -21,12 +21,14 @@ namespace BunkerEscape.Gameplay
         [SerializeField] private GameObject[] unlockedPowerLights;
         [SerializeField] private Vector3 leverOffEuler = new Vector3(135f, 0f, 0f);
         [SerializeField] private Vector3 leverOnEuler = new Vector3(45f, 0f, 0f);
+        [SerializeField] private Zone1Co2System co2System;
 
         private readonly InventoryItemId[] _installed = new InventoryItemId[3];
         private readonly List<InventoryItemId> _insertOrder = new List<InventoryItemId>(3);
 
         private bool _doorOpen;
         private bool _solved;
+        private bool _doorUnlocked;
         private Quaternion _panelDoorTargetRot;
         private Quaternion _panelDoorBaseRot;
         private Quaternion _doorTargetRot;
@@ -62,7 +64,8 @@ namespace BunkerEscape.Gameplay
             Collider doorBlocker,
             Renderer ledRend,
             Light ledLight,
-            GameObject[] powerLights)
+            GameObject[] powerLights,
+            Zone1Co2System co2 = null)
         {
             doorPivot = panelDoorPivot;
             closedDoorCollider = doorCol;
@@ -77,6 +80,7 @@ namespace BunkerEscape.Gameplay
             statusLedRenderer = ledRend;
             statusLedLight = ledLight;
             unlockedPowerLights = powerLights;
+            co2System = co2;
 
             _panelDoorBaseRot = doorPivot != null ? doorPivot.localRotation : Quaternion.identity;
             _panelDoorTargetRot = _panelDoorBaseRot;
@@ -223,10 +227,32 @@ namespace BunkerEscape.Gameplay
             }
         }
 
+        public void SetCo2System(Zone1Co2System co2)
+        {
+            co2System = co2;
+        }
+
         private void CompletePuzzle(PlayerInteractor interactor)
         {
             _solved = true;
             SetInnerCollidersEnabled(false);
+
+            if (co2System != null)
+            {
+                if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.40f);
+                co2System.ActivateVentilation(interactor);
+                interactor?.Hud?.ShowSubtitle("Breaker ON — Zone 1 ventilation fan spinning up...", 3.0f);
+                return;
+            }
+
+            UnlockBulkheadDoor(interactor);
+        }
+
+        public void UnlockBulkheadDoor(PlayerInteractor interactor)
+        {
+            if (_doorUnlocked) return;
+            _doorUnlocked = true;
+
             if (bulkheadDoorLeaf != null) _doorTargetRot = bulkheadDoorLeaf.localRotation * Quaternion.Euler(0f, -95f, 0f);
             if (bulkheadDoorBlocker != null) bulkheadDoorBlocker.enabled = false;
 
@@ -251,8 +277,8 @@ namespace BunkerEscape.Gameplay
                 GameFlowManager.Instance.Audio.PlaySfx("slam", 0.55f);
             }
 
-            interactor.Hallucination?.SetLevel(1);
-            interactor.Hud?.ShowSubtitle("Auxiliary power restored — Bulkhead Door A unlocked. (...did someone whisper ahead?)", 4.2f);
+            interactor?.Hallucination?.SetLevel(1);
+            interactor?.Hud?.ShowSubtitle("CO2 levels dropping — Bulkhead Door A unlocked. (...did someone whisper ahead?)", 4.2f);
         }
 
         private void SetInnerCollidersEnabled(bool state)
@@ -325,7 +351,7 @@ namespace BunkerEscape.Gameplay
                 }
             }
 
-            if (_solved && bulkheadDoorLeaf != null)
+            if (_doorUnlocked && bulkheadDoorLeaf != null)
             {
                 bulkheadDoorLeaf.localRotation = Quaternion.Slerp(bulkheadDoorLeaf.localRotation, _doorTargetRot, Time.deltaTime * 2.5f);
             }

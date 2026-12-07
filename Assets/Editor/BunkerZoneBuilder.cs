@@ -3,9 +3,11 @@ using BunkerEscape.Core;
 using BunkerEscape.Gameplay;
 using BunkerEscape.Gameplay.Interactables;
 using BunkerEscape.UI;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.UI;
 
 namespace BunkerEscape.Editor
 {
@@ -153,6 +155,9 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.SpawnSubMesh(FbxLighting, "BulkheadLight_Glass", z1, new Vector3(0.65f, 3.55f, 3.35f), new Vector3(180f, 0f, 0f), mats["KitLightGlass"], false, "Z1_Light_North_Glass");
             var lgtNorth = CreatePointLight(z1, "Light_Int_North", new Vector3(0.65f, 3.15f, 3.35f), RetroPalette.FluorescentSick, 6.5f, 8.5f);
 
+            // Zone 1 Exhaust Fan (mounted high on North wall above monitor; starts DEAD -> CO2 rising)
+            var z1Fan = BuildVentilationFan("Z1_VentFan", z1, new Vector3(-2.05f, 2.75f, 4.76f), Vector3.zero, false, mats);
+
             // West Wall: Supply Shelf + Red Fuse + Power Notice + Auxiliary Fuse Box
             var shelf = BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_SupplyShelf", z1, new Vector3(-2.55f, 0f, 1.55f), new Vector3(0f, 90f, 0f), mats["SteelDark"], false, "Z1_SupplyShelf");
             BunkerAssetFactory.PlaceBottomAt(shelf, 0f);
@@ -261,7 +266,7 @@ namespace BunkerEscape.Editor
             father.AddComponent<DialogueInteractable>().Configure(
                 "Talk to Father",
                 new[] {
-                    "Father: \"My ankle's pinned bad, hon... don't wait on me. Get that inner bulkhead powered.\"",
+                    "Father: \"My ankle's pinned bad, hon... the Zone 1 fan's dead and CO2 is climbing fast. Get that breaker fixed so the air clears.\"",
                     "Father: \"My flashlight rolled over by the first-aid kit if you need it.\""
                 });
 
@@ -271,8 +276,8 @@ namespace BunkerEscape.Editor
             daughter.AddComponent<DialogueInteractable>().Configure(
                 "Check on Daughter",
                 new[] {
-                    "Daughter: \"I got the bandage wrapped tight, Mom! Look for fuses to open that big door.\"",
-                    "Daughter: \"I'll stay right here with Dad.\""
+                    "Daughter: \"Mom, the CO2 light by the door is already in the yellow! Please fix the fuses and switch the fan back on!\"",
+                    "Daughter: \"I'll stay right here with Dad and keep pressure on his leg.\""
                 });
 
             BunkerAssetFactory.PlaceBottomAt(BunkerAssetFactory.SpawnSubMesh(FbxAtmo, "Prop_BandageRoll", z1, new Vector3(2.02f, 0.10f, 2.52f), Vector3.zero, mats["BandageCloth"], false, "Alcove_BandageRoll"), 0.10f);
@@ -322,6 +327,8 @@ namespace BunkerEscape.Editor
 
             var z2LightObj = CreatePointLight(z2, "Light_Zone2_Pump", new Vector3(0f, 3.1f, 7.8f), RetroPalette.FluorescentSick, 7.0f, 11.0f).gameObject;
             z2LightObj.SetActive(false);
+
+            BuildVentilationFan("Z2_VentFan", z2, new Vector3(2.91f, 2.75f, 8.00f), new Vector3(0f, 90f, 0f), true, mats);
 
             // Solid walkway apron + weathered floor stain clue facing Door B: Left=2 bars, Center=3 bars, Right=1 bar
             var walkwayPlate = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -455,6 +462,9 @@ namespace BunkerEscape.Editor
             }
             breakerInteract.Configure(fuseComp);
 
+            // Door-side Mini LCD & 6-Bar CO2 Safety Interlock beside Bulkhead Door A
+            BuildZone1Co2Monitor(z1, z1Fan, fuseComp, mats);
+
             // =========================================================================
             // ZONE 3 — UPPER MAINTENANCE MEZZANINE (X: -3..+3, Z: 5..13.0 with real Ladder Shaft, Y: 3.5)
             // =========================================================================
@@ -483,6 +493,7 @@ namespace BunkerEscape.Editor
             PlaceColliderWall(z3, "Z3_Wall_East_N", new Vector3(3.05f, 5.25f, 10.90f), new Vector3(0.35f, 3.5f, 4.40f), mats["ConcreteWet"]);
             PlaceColliderWall(z3, "Z3_Wall_East_Hdr", new Vector3(3.05f, 6.42f, 8.0f), new Vector3(0.35f, 1.38f, 2.2f), mats["ConcreteHazard"]);
             CreatePointLight(z3, "Light_Zone3", new Vector3(0f, 6.6f, 8.2f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
+            BuildVentilationFan("Z3_VentFan", z3, new Vector3(1.65f, 6.20f, 12.76f), Vector3.zero, true, mats);
 
             // West Wall Colored Pipes + Scrambled Stencil Numbers (7, 4, 1) facing East (+X)
             BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ColoredPipes", z3, new Vector3(-2.74f, 5.45f, 8.0f), new Vector3(0f, 90f, 0f), mats["PipeBlue"], false, "Z3_ColoredPipes");
@@ -542,6 +553,7 @@ namespace BunkerEscape.Editor
 
             var z4AlertLight = CreatePointLight(z4, "Light_Zone4_Alert", new Vector3(5.6f, 6.6f, 8.0f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
             var redAlertLight = CreatePointLight(z4, "Light_Zone4_RedPulse", new Vector3(5.6f, 6.3f, 8.0f), RetroPalette.AccentAlert, 0f, 9.0f);
+            BuildVentilationFan("Z4_VentFan", z4, new Vector3(8.26f, 6.20f, 6.40f), new Vector3(0f, 90f, 0f), true, mats);
 
             // Overhead Watertight Hatch with rim hinge on North edge (wheel & spindle attached rigidly to hinged lid)
             BunkerAssetFactory.SpawnSubMesh(FbxHatch, "OverheadHatch_CoamingFrame", z4, new Vector3(5.6f, 6.90f, 8.0f), Vector3.zero, mats["KitFrame"], false, "Z4_HatchCoaming");
@@ -941,6 +953,165 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.PointBoneDir(root, "LowerArm.L", "Hand.L", (d * 0.25f + f * 0.95f).normalized);
             BunkerAssetFactory.PointBoneDir(root, "UpperArm.R", "LowerArm.R", (d * 0.60f + f * 0.75f + r * 0.15f).normalized);
             BunkerAssetFactory.PointBoneDir(root, "LowerArm.R", "Hand.R", (d * 0.25f + f * 0.95f).normalized);
+        }
+
+        public static VentilationFan BuildVentilationFan(
+            string fanName,
+            Transform parent,
+            Vector3 localPos,
+            Vector3 localEuler,
+            bool startRunning,
+            Dictionary<string, Material> mats)
+        {
+            var root = new GameObject(fanName);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = localPos;
+            root.transform.localRotation = Quaternion.Euler(localEuler);
+
+            Material steelMat = mats["SteelDark"];
+            Material bladeMat = mats.TryGetValue("KitLadder", out var km) ? km : mats["SteelOlive"];
+
+            void MakePart(string pName, PrimitiveType type, Vector3 pos, Vector3 scale, Vector3 rot, Material mat, Transform partParent)
+            {
+                var go = GameObject.CreatePrimitive(type);
+                go.name = pName;
+                go.transform.SetParent(partParent, false);
+                go.transform.localPosition = pos;
+                go.transform.localRotation = Quaternion.Euler(rot);
+                go.transform.localScale = scale;
+                Object.DestroyImmediate(go.GetComponent<Collider>());
+                go.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+
+            // Duct backplate + 4 frame sides (front faces local -Z)
+            MakePart("Fan_DuctBack", PrimitiveType.Cube, new Vector3(0f, 0f, 0.055f), new Vector3(0.84f, 0.84f, 0.03f), Vector3.zero, mats["MeterBarDim"], root.transform);
+            MakePart("Frame_Top", PrimitiveType.Cube, new Vector3(0f, 0.42f, 0f), new Vector3(0.92f, 0.08f, 0.14f), Vector3.zero, steelMat, root.transform);
+            MakePart("Frame_Bottom", PrimitiveType.Cube, new Vector3(0f, -0.42f, 0f), new Vector3(0.92f, 0.08f, 0.14f), Vector3.zero, steelMat, root.transform);
+            MakePart("Frame_Left", PrimitiveType.Cube, new Vector3(-0.42f, 0f, 0f), new Vector3(0.08f, 0.76f, 0.14f), Vector3.zero, steelMat, root.transform);
+            MakePart("Frame_Right", PrimitiveType.Cube, new Vector3(0.42f, 0f, 0f), new Vector3(0.08f, 0.76f, 0.14f), Vector3.zero, steelMat, root.transform);
+
+            // Rotating hub + 4 pitched blades
+            var pivot = new GameObject("BladePivot").transform;
+            pivot.SetParent(root.transform, false);
+            pivot.localPosition = new Vector3(0f, 0f, -0.005f);
+            MakePart("Fan_Hub", PrimitiveType.Cylinder, Vector3.zero, new Vector3(0.18f, 0.045f, 0.18f), new Vector3(90f, 0f, 0f), steelMat, pivot);
+            for (int i = 0; i < 4; i++)
+            {
+                var arm = new GameObject($"BladeArm_{i}").transform;
+                arm.SetParent(pivot, false);
+                arm.localRotation = Quaternion.Euler(0f, 0f, i * 90f);
+                MakePart($"Fan_Blade_{i}", PrimitiveType.Cube, new Vector3(0f, 0.21f, 0f), new Vector3(0.15f, 0.28f, 0.014f), new Vector3(0f, 22f, 0f), bladeMat, arm);
+            }
+
+            // Protective front grate bars + status LED
+            MakePart("Grate_H", PrimitiveType.Cube, new Vector3(0f, 0f, -0.06f), new Vector3(0.78f, 0.024f, 0.016f), Vector3.zero, steelMat, root.transform);
+            MakePart("Grate_V", PrimitiveType.Cube, new Vector3(0f, 0f, -0.06f), new Vector3(0.024f, 0.78f, 0.016f), Vector3.zero, steelMat, root.transform);
+
+            var ledGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ledGo.name = "Fan_StatusLED";
+            ledGo.transform.SetParent(root.transform, false);
+            ledGo.transform.localPosition = new Vector3(0.37f, -0.37f, -0.068f);
+            ledGo.transform.localScale = new Vector3(0.055f, 0.055f, 0.024f);
+            Object.DestroyImmediate(ledGo.GetComponent<Collider>());
+            var ledRend = ledGo.GetComponent<Renderer>();
+            ledRend.sharedMaterial = startRunning && mats.TryGetValue("MeterBarGreen", out var gMat) ? gMat : mats["RedLED"];
+
+            var fan = root.AddComponent<VentilationFan>();
+            fan.Configure(pivot, startRunning, ledRend, Vector3.forward);
+            return fan;
+        }
+
+        public static Zone1Co2System BuildZone1Co2Monitor(
+            Transform z1,
+            VentilationFan z1Fan,
+            FuseBoxInteractable fuseComp,
+            Dictionary<string, Material> mats)
+        {
+            var panel = new GameObject("Z1_CO2_MonitorPanel");
+            panel.transform.SetParent(z1, false);
+            panel.transform.localPosition = new Vector3(-1.66f, 1.48f, 4.795f);
+            panel.transform.localRotation = Quaternion.identity;
+
+            void MakeCube(string cName, Vector3 pos, Vector3 scale, Material mat)
+            {
+                var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                go.name = cName;
+                go.transform.SetParent(panel.transform, false);
+                go.transform.localPosition = pos;
+                go.transform.localScale = scale;
+                Object.DestroyImmediate(go.GetComponent<Collider>());
+                go.GetComponent<Renderer>().sharedMaterial = mat;
+            }
+
+            // Cabinet + recessed indicator track
+            MakeCube("Monitor_Cabinet", Vector3.zero, new Vector3(0.58f, 0.48f, 0.06f), mats["SteelDark"]);
+            MakeCube("Monitor_BarSlot", new Vector3(0.175f, 0f, -0.032f), new Vector3(0.135f, 0.39f, 0.012f), mats["MeterBarDim"]);
+
+            // Red warning lamp above mini LCD + subtle local red glow
+            var warnLamp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            warnLamp.name = "CO2_WarningLamp";
+            warnLamp.transform.SetParent(panel.transform, false);
+            warnLamp.transform.localPosition = new Vector3(-0.085f, 0.175f, -0.038f);
+            warnLamp.transform.localScale = new Vector3(0.08f, 0.036f, 0.022f);
+            Object.DestroyImmediate(warnLamp.GetComponent<Collider>());
+            var warnRend = warnLamp.GetComponent<Renderer>();
+            warnRend.sharedMaterial = mats["RedLED"];
+
+            var warnLight = CreatePointLight(panel.transform, "CO2_WarningLight", new Vector3(-0.085f, 0.175f, -0.10f), RetroPalette.AccentAlert, 1.4f, 2.2f);
+
+            // World-Space Mini LCD Canvas facing -Z toward player
+            var canvasGo = new GameObject("CO2_MiniLCD_Canvas");
+            canvasGo.transform.SetParent(panel.transform, false);
+            canvasGo.transform.localPosition = new Vector3(-0.085f, -0.025f, -0.034f);
+            canvasGo.transform.localScale = Vector3.one * 0.00105f;
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.WorldSpace;
+            var cRt = canvasGo.GetComponent<RectTransform>();
+            cRt.sizeDelta = new Vector2(310f, 240f);
+
+            var bgGo = new GameObject("LCD_Background", typeof(RectTransform));
+            bgGo.transform.SetParent(canvasGo.transform, false);
+            var bgRt = bgGo.GetComponent<RectTransform>();
+            bgRt.anchorMin = Vector2.zero;
+            bgRt.anchorMax = Vector2.one;
+            bgRt.offsetMin = Vector2.zero;
+            bgRt.offsetMax = Vector2.zero;
+            var bgImg = bgGo.AddComponent<Image>();
+            bgImg.color = new Color(0.14f, 0.03f, 0.03f, 1f);
+            bgImg.raycastTarget = false;
+
+            BunkerAssetFactory.CreateTmp(bgRt, "LCD_Header", "Z1 AIR / CO2", 24f, new Color(0.80f, 0.82f, 0.80f, 1f), TextAlignmentOptions.Center,
+                new Vector2(0f, 0.76f), new Vector2(1f, 0.96f), Vector2.zero, Vector2.zero, FontStyles.Bold);
+            var statusTxt = BunkerAssetFactory.CreateTmp(bgRt, "LCD_Status", "HIGH CO2", 42f, new Color(0.95f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center,
+                new Vector2(0f, 0.48f), new Vector2(1f, 0.76f), Vector2.zero, Vector2.zero, FontStyles.Bold);
+            var ppmTxt = BunkerAssetFactory.CreateTmp(bgRt, "LCD_PPM", "2725 PPM", 34f, Color.white, TextAlignmentOptions.Center,
+                new Vector2(0f, 0.24f), new Vector2(1f, 0.48f), Vector2.zero, Vector2.zero, FontStyles.Bold);
+            var doorTxt = BunkerAssetFactory.CreateTmp(bgRt, "LCD_Door", "DOOR LOCKED", 26f, new Color(0.95f, 0.18f, 0.18f, 1f), TextAlignmentOptions.Center,
+                new Vector2(0f, 0.04f), new Vector2(1f, 0.24f), Vector2.zero, Vector2.zero, FontStyles.Bold);
+
+            // 6 vertical stacked indicator bars (0=bottom Green .. 5=top Red; starts at 3/6 yellow)
+            var barRends = new Renderer[6];
+            Material greenMat = mats.TryGetValue("MeterBarGreen", out var gm) ? gm : mats["MeterBarYellow"];
+            for (int i = 0; i < 6; i++)
+            {
+                float y = -0.140f + i * 0.056f;
+                var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                bar.name = $"CO2_Bar_{i}";
+                bar.transform.SetParent(panel.transform, false);
+                bar.transform.localPosition = new Vector3(0.175f, y, -0.040f);
+                bar.transform.localScale = new Vector3(0.105f, 0.036f, 0.018f);
+                Object.DestroyImmediate(bar.GetComponent<Collider>());
+                var br = bar.GetComponent<Renderer>();
+                if (i <= 1) br.sharedMaterial = greenMat;
+                else if (i == 2) br.sharedMaterial = mats["MeterBarYellow"];
+                else br.sharedMaterial = mats["MeterBarDim"];
+                barRends[i] = br;
+            }
+
+            var sys = panel.AddComponent<Zone1Co2System>();
+            sys.Configure(z1Fan, fuseComp, barRends, warnRend, warnLight, statusTxt, ppmTxt, doorTxt, bgImg);
+            fuseComp.SetCo2System(sys);
+            return sys;
         }
     }
 }
