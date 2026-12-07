@@ -284,6 +284,7 @@ GameObject:
   - component: {fileID: 10323027}
   - component: {fileID: 10323029}
   - component: {fileID: 10323028}
+  - component: {fileID: 10323030}
   m_Layer: 0
   m_Name: Z3_Stencil_4
   m_TagString: Untagged
@@ -303,7 +304,8 @@ Transform:
   m_LocalPosition: {x: -2.79, y: 4.75, z: 8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 243739464}
   m_Father: {fileID: 101202207}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &10323028
@@ -363,6 +365,30 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 10323026}
   m_Mesh: {fileID: -6187550865043165635, guid: 6f31c373832190a438cfa01aea9d3dc2, type: 3}
+--- !u!114 &10323030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 10323026}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6470d6f7d39d766469d8dc908007ee3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BunkerEscape.Gameplay.Interactables.UVPaperRevealable
+  uvInkRenderer: {fileID: 243739465}
+  heldItem: {fileID: 1461206637}
+  uvLightSource: {fileID: 452551444}
+  blankTexture: {fileID: 0}
+  revealedTexture: {fileID: 0}
+  revealedPages: []
+  revealedPageLabels: []
+  noteTitle: Glued Shelf Paper
+  examinePrompt: '[E] Examine Paper'
+  allowExamine: 0
+  revealRange: 2
+  revealConeHalfAngle: 22
 --- !u!1 &27043062
 GameObject:
   m_ObjectHideFlags: 0
@@ -375,7 +401,7 @@ GameObject:
   - component: {fileID: 27043067}
   - component: {fileID: 27043066}
   - component: {fileID: 27043065}
-  - component: {fileID: 27043064}
+  - component: {fileID: 27043068}
   m_Layer: 0
   m_Name: Z3_Clipboard
   m_TagString: Untagged
@@ -395,29 +421,10 @@ Transform:
   m_LocalPosition: {x: 1.85, y: 4.376, z: 10.35}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1293419592}
   m_Father: {fileID: 101202207}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &27043064
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 27043062}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 314a3dadfe9ad4f40802e4796fcd8f5e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BunkerEscape.Gameplay.ReadableNoteInteractable
-  promptLabel: Read Maintenance Shift Log
-  noteTitle: "SHIFT LOG #19 \u2014 GATE C RE-KEYED"
-  pageTextures:
-  - {fileID: 2800000, guid: 636ec6e7283356c498cb8018bb62d20a, type: 3}
-  - {fileID: 2800000, guid: 464e892fc8e870649a51e6f00db37645, type: 3}
-  pageLabels:
-  - FRONT (1 / 2)
-  - BACK (2 / 2)
 --- !u!65 &27043065
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -464,8 +471,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 2528b91c26f78df4682bc3acde083842, type: 2}
-  - {fileID: 2100000, guid: 2528b91c26f78df4682bc3acde083842, type: 2}
+  - {fileID: 2100000, guid: 7e5397b5d2968714f830bbaa44a865a6, type: 2}
+  - {fileID: 2100000, guid: 1ac3b084db2e3504091dee06f4ff6ce5, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -497,6 +504,34 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 27043062}
   m_Mesh: {fileID: -7680261020850798397, guid: 6f31c373832190a438cfa01aea9d3dc2, type: 3}
+--- !u!114 &27043068
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 27043062}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6470d6f7d39d766469d8dc908007ee3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BunkerEscape.Gameplay.Interactables.UVPaperRevealable
+  uvInkRenderer: {fileID: 1293419593}
+  heldItem: {fileID: 1461206637}
+  uvLightSource: {fileID: 452551444}
+  blankTexture: {fileID: 2800000, guid: 262ccfa3cf76be74dad44489b71ad76f, type: 3}
+  revealedTexture: {fileID: 2800000, guid: 26d3f99f2c597284b9906e7f9cd3833e, type: 3}
+  revealedPages:
+  - {fileID: 2800000, guid: 26d3f99f2c597284b9906e7f9cd3833e, type: 3}
+  - {fileID: 2800000, guid: 684374b8d1401e04c92d722010a43d97, type: 3}
+  revealedPageLabels:
+  - FRONT (1 / 2)
+  - BACK (2 / 2)
+  noteTitle: "SHIFT LOG #19 \u2014 GATE C RE-KEYED"
+  examinePrompt: '[E] Examine Clipboard Paper'
+  allowExamine: 1
+  revealRange: 2.2
+  revealConeHalfAngle: 24
 --- !u!1 &34457375
 GameObject:
   m_ObjectHideFlags: 0
@@ -5338,6 +5373,96 @@ Transform:
   - {fileID: 597477366}
   m_Father: {fileID: 610682513}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &243739463
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 243739464}
+  - component: {fileID: 243739466}
+  - component: {fileID: 243739465}
+  m_Layer: 0
+  m_Name: Z3_Stencil_4_UVInk
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &243739464
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 243739463}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0.004}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 10323027}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &243739465
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 243739463}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 878435640c8558c4b821281b10682d4f, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &243739466
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 243739463}
+  m_Mesh: {fileID: -6187550865043165635, guid: 6f31c373832190a438cfa01aea9d3dc2, type: 3}
 --- !u!1 &247602272
 GameObject:
   m_ObjectHideFlags: 0
@@ -30911,6 +31036,7 @@ GameObject:
   - component: {fileID: 1250495683}
   - component: {fileID: 1250495685}
   - component: {fileID: 1250495684}
+  - component: {fileID: 1250495686}
   m_Layer: 0
   m_Name: Z3_Stencil_1
   m_TagString: Untagged
@@ -30930,7 +31056,8 @@ Transform:
   m_LocalPosition: {x: -2.79, y: 4.75, z: 9.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1978856662}
   m_Father: {fileID: 101202207}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &1250495684
@@ -30990,6 +31117,30 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1250495682}
   m_Mesh: {fileID: -8314758542245194387, guid: 6f31c373832190a438cfa01aea9d3dc2, type: 3}
+--- !u!114 &1250495686
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1250495682}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6470d6f7d39d766469d8dc908007ee3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BunkerEscape.Gameplay.Interactables.UVPaperRevealable
+  uvInkRenderer: {fileID: 1978856663}
+  heldItem: {fileID: 1461206637}
+  uvLightSource: {fileID: 452551444}
+  blankTexture: {fileID: 0}
+  revealedTexture: {fileID: 0}
+  revealedPages: []
+  revealedPageLabels: []
+  noteTitle: Glued Shelf Paper
+  examinePrompt: '[E] Examine Paper'
+  allowExamine: 0
+  revealRange: 2
+  revealConeHalfAngle: 22
 --- !u!1 &1253224259
 GameObject:
   m_ObjectHideFlags: 0
@@ -31792,6 +31943,96 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1291770206}
   m_CullTransparentMesh: 1
+--- !u!1 &1293419591
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1293419592}
+  - component: {fileID: 1293419594}
+  - component: {fileID: 1293419593}
+  m_Layer: 0
+  m_Name: Z3_Clipboard_UVInk
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1293419592
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1293419591}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: 0, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0, y: 0.0165, z: 0.018}
+  m_LocalScale: {x: 0.21, y: 0.27, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 27043063}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1293419593
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1293419591}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 6a45a0a996a800d438eb01be64048630, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 1
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1293419594
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1293419591}
+  m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
 --- !u!1 &1295075533
 GameObject:
   m_ObjectHideFlags: 0
@@ -34899,6 +35140,96 @@ CharacterController:
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 0.85, z: 0}
+--- !u!1 &1461470156
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1461470157}
+  - component: {fileID: 1461470159}
+  - component: {fileID: 1461470158}
+  m_Layer: 0
+  m_Name: Z3_Stencil_7_UVInk
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1461470157
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1461470156}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0.004}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1682058148}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1461470158
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1461470156}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a324afaca65b1b94bb83424e66eff67d, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1461470159
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1461470156}
+  m_Mesh: {fileID: 5633251813331708962, guid: 6f31c373832190a438cfa01aea9d3dc2, type: 3}
 --- !u!1 &1466358904
 GameObject:
   m_ObjectHideFlags: 0
@@ -40740,6 +41071,7 @@ GameObject:
   - component: {fileID: 1682058148}
   - component: {fileID: 1682058150}
   - component: {fileID: 1682058149}
+  - component: {fileID: 1682058151}
   m_Layer: 0
   m_Name: Z3_Stencil_7
   m_TagString: Untagged
@@ -40759,7 +41091,8 @@ Transform:
   m_LocalPosition: {x: -2.79, y: 4.75, z: 6.9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1461470157}
   m_Father: {fileID: 101202207}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!23 &1682058149
@@ -40819,6 +41152,30 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1682058147}
   m_Mesh: {fileID: 5633251813331708962, guid: 6f31c373832190a438cfa01aea9d3dc2, type: 3}
+--- !u!114 &1682058151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1682058147}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6470d6f7d39d766469d8dc908007ee3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BunkerEscape.Gameplay.Interactables.UVPaperRevealable
+  uvInkRenderer: {fileID: 1461470158}
+  heldItem: {fileID: 1461206637}
+  uvLightSource: {fileID: 452551444}
+  blankTexture: {fileID: 0}
+  revealedTexture: {fileID: 0}
+  revealedPages: []
+  revealedPageLabels: []
+  noteTitle: Glued Shelf Paper
+  examinePrompt: '[E] Examine Paper'
+  allowExamine: 0
+  revealRange: 2
+  revealConeHalfAngle: 22
 --- !u!1 &1684975839
 GameObject:
   m_ObjectHideFlags: 0
@@ -48515,6 +48872,96 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1968942858}
   m_CullTransparentMesh: 1
+--- !u!1 &1978856661
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1978856662}
+  - component: {fileID: 1978856664}
+  - component: {fileID: 1978856663}
+  m_Layer: 0
+  m_Name: Z3_Stencil_1_UVInk
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1978856662
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1978856661}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0.004}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1250495683}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!23 &1978856663
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1978856661}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: e71e31330b6df2e42bbaa569a5a0aafc, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!33 &1978856664
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1978856661}
+  m_Mesh: {fileID: -8314758542245194387, guid: 6f31c373832190a438cfa01aea9d3dc2, type: 3}
 --- !u!1 &1981367873
 GameObject:
   m_ObjectHideFlags: 0
@@ -49953,7 +50400,11 @@ MonoBehaviour:
   uvLightSource: {fileID: 452551444}
   blankTexture: {fileID: 2800000, guid: 262ccfa3cf76be74dad44489b71ad76f, type: 3}
   revealedTexture: {fileID: 2800000, guid: 88602a20071e6964586b35d39a2350c6, type: 3}
+  revealedPages: []
+  revealedPageLabels: []
   noteTitle: Auxiliary Bus Log
+  examinePrompt: '[E] Examine Paper'
+  allowExamine: 1
   revealRange: 3.2
   revealConeHalfAngle: 28
 --- !u!135 &2024926331

@@ -495,27 +495,27 @@ namespace BunkerEscape.Editor
             CreatePointLight(z3, "Light_Zone3", new Vector3(0f, 6.6f, 8.2f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
             BuildVentilationFan("Z3_VentFan", z3, new Vector3(1.65f, 6.20f, 12.76f), Vector3.zero, true, mats);
 
-            // West Wall Colored Pipes + Scrambled Stencil Numbers (7, 4, 1) facing East (+X)
+            // West Wall Colored Pipes + Color Stripes + Close-Range UV-Hidden Stencil Numbers (7, 4, 1) facing East (+X)
             BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ColoredPipes", z3, new Vector3(-2.74f, 5.45f, 8.0f), new Vector3(0f, 90f, 0f), mats["PipeBlue"], false, "Z3_ColoredPipes");
-            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_7", z3, new Vector3(-2.79f, 4.75f, 6.9f), new Vector3(0f, 90f, 0f), mats["Stencil7"], false, "Z3_Stencil_7");
-            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_4", z3, new Vector3(-2.79f, 4.75f, 8.0f), new Vector3(0f, 90f, 0f), mats["Stencil4"], false, "Z3_Stencil_4");
-            BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_StencilPlate_1", z3, new Vector3(-2.79f, 4.75f, 9.1f), new Vector3(0f, 90f, 0f), mats["Stencil1"], false, "Z3_Stencil_1");
+            var stencilSpecs = new (string sub, float z, Material baseMat, Material inkMat, string goName)[]
+            {
+                ("Puzzle3_StencilPlate_7", 6.9f, mats["Stencil7"], mats["Stencil7UVInk"], "Z3_Stencil_7"),
+                ("Puzzle3_StencilPlate_4", 8.0f, mats["Stencil4"], mats["Stencil4UVInk"], "Z3_Stencil_4"),
+                ("Puzzle3_StencilPlate_1", 9.1f, mats["Stencil1"], mats["Stencil1UVInk"], "Z3_Stencil_1")
+            };
+            foreach (var sp in stencilSpecs)
+            {
+                var plate = BunkerAssetFactory.SpawnSubMesh(FbxP3, sp.sub, z3, new Vector3(-2.79f, 4.75f, sp.z), new Vector3(0f, 90f, 0f), sp.baseMat, false, sp.goName);
+                SetupZone3StencilUv(plate, sp.sub, sp.inkMat, heldItem, camGo.transform);
+            }
 
-            // Maintenance Desk + Readable Cipher Clipboard Note
+            // Maintenance Desk + Blank UV-Ink Cipher Clipboard Note
             var desk = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_MaintenanceDesk", z3, new Vector3(1.85f, 3.5f, 10.45f), new Vector3(0f, 180f, 0f), mats["SteelOlive"], true, "Z3_Desk");
             BunkerAssetFactory.PlaceBottomAt(desk, 3.5f);
-            var clipObj = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ClipboardNote", z3, new Vector3(1.85f, 4.30f, 10.35f), new Vector3(0f, 15f, 0f), mats["SignClipboard"], true, "Z3_Clipboard");
+            var clipObj = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ClipboardNote", z3, new Vector3(1.85f, 4.30f, 10.35f), new Vector3(0f, 15f, 0f), mats["UVPaperBlank"], true, "Z3_Clipboard");
             BunkerAssetFactory.PlaceBottomAt(clipObj, 4.30f);
             EnsureNoteColliderThickness(clipObj);
-            clipObj.AddComponent<ReadableNoteInteractable>().Configure(
-                "Read Maintenance Shift Log",
-                "SHIFT LOG #19 — GATE C RE-KEYED",
-                new[]
-                {
-                    AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_ClipboardNote.png"),
-                    AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Sign_ClipboardNote_Back.png")
-                },
-                new[] { "FRONT (1 / 2)", "BACK (2 / 2)" });
+            SetupZone3ClipboardUv(clipObj, mats["UVPaperBlank"], mats["SteelDark"], mats["Z3ClipboardUVInk"], heldItem, camGo.transform);
 
             // Security Gate C + 3-Wheel Combination Lock on East Partition (X = 3.05, Doorway Z = 7.30 .. 8.70)
             var gateObj = BunkerAssetFactory.SpawnSubMesh(FbxGate, "SecurityGate_Mesh", z3, new Vector3(3.05f, 3.5f, 7.28f), new Vector3(0f, 90f, 0f), mats["WireMesh"], false, "SecurityGate_C");
@@ -1119,6 +1119,75 @@ namespace BunkerEscape.Editor
             sys.Configure(z1Fan, fuseComp, barRends, warnRend, warnLight, statusTxt, ppmTxt, doorTxt, bgImg);
             fuseComp.SetCo2System(sys);
             return sys;
+        }
+
+        public static void SetupZone3StencilUv(
+            GameObject plate,
+            string subName,
+            Material inkMat,
+            FirstPersonHeldItem heldItem,
+            Transform camTransform)
+        {
+            if (plate == null) return;
+            var oldInk = plate.transform.Find(plate.name + "_UVInk");
+            if (oldInk != null) Object.DestroyImmediate(oldInk.gameObject);
+
+            var inkObj = BunkerAssetFactory.SpawnSubMesh(FbxP3, subName, plate.transform, new Vector3(0f, 0f, 0.004f), Vector3.zero, inkMat, false, plate.name + "_UVInk");
+            var existingUv = plate.GetComponent<UVPaperRevealable>() ?? plate.AddComponent<UVPaperRevealable>();
+            existingUv.ConfigureSurfaceOnly(inkObj.GetComponent<MeshRenderer>(), heldItem, camTransform, 2.0f, 22f);
+        }
+
+        public static void SetupZone3ClipboardUv(
+            GameObject clipObj,
+            Material blankMat,
+            Material steelMat,
+            Material clipInkMat,
+            FirstPersonHeldItem heldItem,
+            Transform camTransform)
+        {
+            if (clipObj == null) return;
+            var mr = clipObj.GetComponent<MeshRenderer>();
+            if (mr != null && blankMat != null)
+            {
+                int slotCount = mr.sharedMaterials.Length;
+                var newMats = new Material[slotCount];
+                newMats[0] = blankMat;
+                for (int i = 1; i < slotCount; i++) newMats[i] = steelMat != null ? steelMat : blankMat;
+                mr.sharedMaterials = newMats;
+            }
+
+            var oldNote = clipObj.GetComponent<ReadableNoteInteractable>();
+            if (oldNote != null) Object.DestroyImmediate(oldNote);
+
+            var oldInk = clipObj.transform.Find("Z3_Clipboard_UVInk");
+            if (oldInk != null) Object.DestroyImmediate(oldInk.gameObject);
+
+            var inkQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            inkQuad.name = "Z3_Clipboard_UVInk";
+            inkQuad.transform.SetParent(clipObj.transform, false);
+            inkQuad.transform.localPosition = new Vector3(0f, 0.0165f, 0.018f);
+            inkQuad.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            inkQuad.transform.localScale = new Vector3(0.21f, 0.27f, 1f);
+            Object.DestroyImmediate(inkQuad.GetComponent<Collider>());
+            var inkRend = inkQuad.GetComponent<MeshRenderer>();
+            inkRend.sharedMaterial = clipInkMat;
+
+            var texBlank = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_UVPaper_Blank.png");
+            var texFront = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Z3Clipboard_Revealed_Front.png");
+            var texBack = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_Z3Clipboard_Revealed_Back.png");
+
+            var uvComp = clipObj.GetComponent<UVPaperRevealable>() ?? clipObj.AddComponent<UVPaperRevealable>();
+            uvComp.ConfigureMultiPage(
+                inkRend,
+                heldItem,
+                camTransform,
+                texBlank,
+                new[] { texFront, texBack },
+                new[] { "FRONT (1 / 2)", "BACK (2 / 2)" },
+                "SHIFT LOG #19 — GATE C RE-KEYED",
+                "[E] Examine Clipboard Paper",
+                2.2f,
+                24f);
         }
     }
 }

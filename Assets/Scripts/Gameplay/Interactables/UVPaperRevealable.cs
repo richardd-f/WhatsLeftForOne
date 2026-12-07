@@ -10,7 +10,11 @@ namespace BunkerEscape.Gameplay.Interactables
         [SerializeField] private Transform uvLightSource;
         [SerializeField] private Texture2D blankTexture;
         [SerializeField] private Texture2D revealedTexture;
+        [SerializeField] private Texture2D[] revealedPages;
+        [SerializeField] private string[] revealedPageLabels;
         [SerializeField] private string noteTitle = "Glued Shelf Paper";
+        [SerializeField] private string examinePrompt = "[E] Examine Paper";
+        [SerializeField] private bool allowExamine = true;
         [SerializeField] private float revealRange = 3.2f;
         [SerializeField] private float revealConeHalfAngle = 28f;
 
@@ -35,11 +39,54 @@ namespace BunkerEscape.Gameplay.Interactables
             blankTexture = blankTex;
             revealedTexture = revealedTex;
             noteTitle = title;
+            allowExamine = true;
+            examinePrompt = "[E] Examine Paper";
         }
 
-        public string PromptText => "[E] Examine Paper";
+        public void ConfigureMultiPage(
+            MeshRenderer inkRend,
+            FirstPersonHeldItem heldRig,
+            Transform lightOrigin,
+            Texture2D blankTex,
+            Texture2D[] pages,
+            string[] labels,
+            string title,
+            string prompt = "[E] Examine Clipboard Paper",
+            float range = 2.2f,
+            float halfAngle = 24f)
+        {
+            uvInkRenderer = inkRend;
+            heldItem = heldRig;
+            uvLightSource = lightOrigin;
+            blankTexture = blankTex;
+            revealedTexture = (pages != null && pages.Length > 0) ? pages[0] : null;
+            revealedPages = pages;
+            revealedPageLabels = labels;
+            noteTitle = title;
+            examinePrompt = prompt;
+            allowExamine = true;
+            revealRange = range;
+            revealConeHalfAngle = halfAngle;
+        }
 
-        public bool CanInteract(PlayerInteractor interactor) => true;
+        public void ConfigureSurfaceOnly(
+            MeshRenderer inkRend,
+            FirstPersonHeldItem heldRig,
+            Transform lightOrigin,
+            float range = 2.0f,
+            float halfAngle = 22f)
+        {
+            uvInkRenderer = inkRend;
+            heldItem = heldRig;
+            uvLightSource = lightOrigin;
+            allowExamine = false;
+            revealRange = range;
+            revealConeHalfAngle = halfAngle;
+        }
+
+        public string PromptText => examinePrompt;
+
+        public bool CanInteract(PlayerInteractor interactor) => allowExamine;
 
         private void Start()
         {
@@ -65,7 +112,8 @@ namespace BunkerEscape.Gameplay.Interactables
                     float angle = Vector3.Angle(uvLightSource.forward, toPaper / dist);
                     if (angle <= revealConeHalfAngle)
                     {
-                        float distFactor = Mathf.Clamp01(1f - (dist - 1.1f) / (revealRange - 1.1f));
+                        float nearDist = Mathf.Min(0.85f, revealRange * 0.45f);
+                        float distFactor = Mathf.Clamp01(1f - (dist - nearDist) / Mathf.Max(0.15f, revealRange - nearDist));
                         float angleFactor = Mathf.Clamp01(1f - angle / revealConeHalfAngle);
                         target = Mathf.Clamp01(Mathf.Min(1f, (distFactor * 0.45f + angleFactor * 0.75f)));
                     }
@@ -85,9 +133,17 @@ namespace BunkerEscape.Gameplay.Interactables
 
         public void Interact(PlayerInteractor interactor)
         {
-            bool lit = _revealAlpha >= 0.45f;
+            if (!allowExamine || interactor.NoteOverlay == null) return;
+
+            bool lit = _revealAlpha >= 0.40f;
+            if (lit && revealedPages != null && revealedPages.Length > 0)
+            {
+                interactor.NoteOverlay.OpenPages(noteTitle, revealedPages, revealedPageLabels);
+                return;
+            }
+
             Texture2D tex = lit && revealedTexture != null ? revealedTexture : blankTexture;
-            if (interactor.NoteOverlay != null && tex != null)
+            if (tex != null)
             {
                 interactor.NoteOverlay.OpenPages(string.Empty, new[] { tex }, new[] { string.Empty });
             }

@@ -497,6 +497,8 @@ namespace BunkerEscape.Editor
             DrawStainBar(tStain, 344, 48, 108, 32, stainRng);
             SaveTexAsset("Assets/Textures/Tex_Z2_FloorStainClue.png", tStain);
 
+            GenerateZone3UvTextures();
+
             AssetDatabase.Refresh();
             AssetDatabase.ImportAsset("Assets/Textures/Tex_UVPaper_Blank.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_UVPaper_UVInk.png", ImportAssetOptions.ForceUpdate);
@@ -508,6 +510,131 @@ namespace BunkerEscape.Editor
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_HatchPlaque.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Sign_WorkbenchMat.png", ImportAssetOptions.ForceUpdate);
             AssetDatabase.ImportAsset("Assets/Textures/Tex_Z2_FloorStainClue.png", ImportAssetOptions.ForceUpdate);
+            ReimportZone3UvTextures();
+        }
+
+        private static void GenerateZone3UvTextures()
+        {
+            Color uvGlow = new Color(0.74f, 0.48f, 1.00f, 1f);
+            Color uvFaint = new Color(0.52f, 0.30f, 0.88f, 1f);
+            Color uvPaperBg = new Color(0.11f, 0.08f, 0.18f, 1f);
+            Color uvPaperEdge = new Color(0.24f, 0.18f, 0.36f, 1f);
+
+            // Color-only wall plates (Blue=7, Red=4, Yellow=1) with NO baked-in digit
+            void SaveColorOnlyStencil(string path, Color stripeCol, int seed)
+            {
+                var tex = MakeGrainedTex(128, 128, new Color(0.18f, 0.19f, 0.19f, 1f), new Color(0.12f, 0.13f, 0.13f, 1f), seed);
+                for (int y = 0; y < 128; y++)
+                {
+                    bool isSeam = y == 24 || y == 58 || y == 92;
+                    bool isStripe = y >= 104 && y <= 120;
+                    if (!isSeam && !isStripe) continue;
+                    for (int x = 0; x < 128; x++)
+                    {
+                        tex.SetPixel(x, y, isStripe ? stripeCol : new Color(0.10f, 0.11f, 0.11f, 1f));
+                    }
+                }
+                SaveTexAsset(path, tex);
+            }
+
+            SaveColorOnlyStencil("Assets/Textures/Tex_Sign_Stencil_7.png", new Color(0.14f, 0.30f, 0.62f, 1f), 701);
+            SaveColorOnlyStencil("Assets/Textures/Tex_Sign_Stencil_4.png", new Color(0.60f, 0.11f, 0.08f, 1f), 702);
+            SaveColorOnlyStencil("Assets/Textures/Tex_Sign_Stencil_1.png", new Color(0.68f, 0.54f, 0.06f, 1f), 703);
+
+            // Transparent RGBA UV-ink digits for the 3 wall plates
+            void SaveStencilUvInk(string path, string digit)
+            {
+                var tex = new Texture2D(128, 128, TextureFormat.RGBA32, false);
+                tex.SetPixels(new Color[128 * 128]);
+                DrawPixelText(tex, digit, 36, 88, 11, uvGlow);
+                SaveTexAsset(path, tex);
+            }
+
+            SaveStencilUvInk("Assets/Textures/Tex_Stencil_7_UVInk.png", "7");
+            SaveStencilUvInk("Assets/Textures/Tex_Stencil_4_UVInk.png", "4");
+            SaveStencilUvInk("Assets/Textures/Tex_Stencil_1_UVInk.png", "1");
+
+            // Zone 3 Clipboard 3D transparent UV ink overlay
+            var tClipInk = new Texture2D(512, 512, TextureFormat.RGBA32, false);
+            tClipInk.SetPixels(new Color[512 * 512]);
+            DrawOutlineRect(tClipInk, 22, 22, 468, 468, 2, uvFaint);
+            DrawPixelText(tClipInk, "MAINTENANCE SHIFT #19", 28, 456, 3, uvGlow);
+            DrawPixelText(tClipInk, "GATE C LOCK CHANGED", 28, 396, 3, uvGlow);
+            DrawPixelText(tClipInk, "OLD WALL CODE LEAKED.", 28, 330, 3, uvFaint);
+            DrawPixelText(tClipInk, "SET NEW COMBINATION", 28, 286, 3, uvGlow);
+            DrawPixelText(tClipInk, "FROM COOLING PIPES", 28, 242, 3, uvGlow);
+            DrawPixelText(tClipInk, "AND PUMP CHAMBER.", 28, 198, 3, uvGlow);
+            SaveTexAsset("Assets/Textures/Tex_Z3Clipboard_UVInk.png", tClipInk);
+
+            // Zone 3 Clipboard NoteOverlay UV-lit Front & Back pages
+            var tClipFront = MakeGrainedTex(512, 512, uvPaperBg, uvPaperEdge, 202);
+            DrawOutlineRect(tClipFront, 18, 18, 476, 476, 3, uvFaint);
+            DrawPixelText(tClipFront, "MAINTENANCE SHIFT #19", 28, 462, 3, uvGlow);
+            DrawPixelText(tClipFront, "GATE C LOCK CHANGED", 28, 400, 3, uvGlow);
+            DrawPixelText(tClipFront, "OLD WALL CODE LEAKED.", 28, 332, 3, uvFaint);
+            DrawPixelText(tClipFront, "SET NEW COMBINATION", 28, 288, 3, uvGlow);
+            DrawPixelText(tClipFront, "FROM COOLING PIPES", 28, 244, 3, uvGlow);
+            DrawPixelText(tClipFront, "AND PUMP CHAMBER.", 28, 200, 3, uvGlow);
+            SaveTexAsset("Assets/Textures/Tex_Z3Clipboard_Revealed_Front.png", tClipFront);
+
+            var tClipBack = MakeGrainedTex(512, 512, uvPaperBg, uvPaperEdge, 209);
+            DrawOutlineRect(tClipBack, 18, 18, 476, 476, 3, uvFaint);
+            DrawPixelText(tClipBack, "GATE C COMBINATION", 28, 462, 3, uvGlow);
+            DrawPixelText(tClipBack, "1ST: BLUE - YELLOW", 28, 350, 3, uvGlow);
+            DrawPixelText(tClipBack, "2ND: RED + RED", 28, 290, 3, uvGlow);
+            DrawPixelText(tClipBack, "3RD: PUMP GAUGES", 28, 230, 3, uvGlow);
+            SaveTexAsset("Assets/Textures/Tex_Z3Clipboard_Revealed_Back.png", tClipBack);
+        }
+
+        private static void ReimportZone3UvTextures()
+        {
+            string[] opaque = {
+                "Assets/Textures/Tex_Sign_Stencil_7.png",
+                "Assets/Textures/Tex_Sign_Stencil_4.png",
+                "Assets/Textures/Tex_Sign_Stencil_1.png",
+                "Assets/Textures/Tex_Z3Clipboard_Revealed_Front.png",
+                "Assets/Textures/Tex_Z3Clipboard_Revealed_Back.png"
+            };
+            foreach (var p in opaque) AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
+
+            string[] transparent = {
+                "Assets/Textures/Tex_Stencil_7_UVInk.png",
+                "Assets/Textures/Tex_Stencil_4_UVInk.png",
+                "Assets/Textures/Tex_Stencil_1_UVInk.png",
+                "Assets/Textures/Tex_Z3Clipboard_UVInk.png"
+            };
+            foreach (var p in transparent)
+            {
+                AssetDatabase.ImportAsset(p, ImportAssetOptions.ForceUpdate);
+                if (AssetImporter.GetAtPath(p) is TextureImporter ti)
+                {
+                    ti.alphaIsTransparency = true;
+                    ti.wrapMode = TextureWrapMode.Clamp;
+                    ti.SaveAndReimport();
+                }
+            }
+        }
+
+        public static Dictionary<string, Material> GenerateZone3UvTexturesAndMaterials()
+        {
+            GenerateZone3UvTextures();
+            AssetDatabase.Refresh();
+            ReimportZone3UvTextures();
+
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit")
+                ?? GraphicsSettings.currentRenderPipeline?.defaultMaterial?.shader;
+            var dict = new Dictionary<string, Material>
+            {
+                ["Stencil7"] = MakeTexMat(lit, "M_Stencil7", "Assets/Textures/Tex_Sign_Stencil_7.png", 0f, 0.2f),
+                ["Stencil4"] = MakeTexMat(lit, "M_Stencil4", "Assets/Textures/Tex_Sign_Stencil_4.png", 0f, 0.2f),
+                ["Stencil1"] = MakeTexMat(lit, "M_Stencil1", "Assets/Textures/Tex_Sign_Stencil_1.png", 0f, 0.2f),
+                ["Stencil7UVInk"] = MakeUvInkMat(lit, "M_Stencil7_UVInk", "Assets/Textures/Tex_Stencil_7_UVInk.png"),
+                ["Stencil4UVInk"] = MakeUvInkMat(lit, "M_Stencil4_UVInk", "Assets/Textures/Tex_Stencil_4_UVInk.png"),
+                ["Stencil1UVInk"] = MakeUvInkMat(lit, "M_Stencil1_UVInk", "Assets/Textures/Tex_Stencil_1_UVInk.png"),
+                ["Z3ClipboardUVInk"] = MakeUvInkMat(lit, "M_Z3Clipboard_UVInk", "Assets/Textures/Tex_Z3Clipboard_UVInk.png")
+            };
+            AssetDatabase.SaveAssets();
+            return dict;
         }
 
         private static void DrawStainBar(Texture2D tex, int x, int y, int w, int h, System.Random rng)
@@ -688,22 +815,8 @@ namespace BunkerEscape.Editor
             mats["BandageCloth"] = MakeTexMat(lit, "M_BandageCloth", "Assets/Textures/Tex_Bandage_Cloth_BaseColor.png", 0f, 0.1f);
             mats["SignNotice"] = MakeTexMat(lit, "M_SignNotice", "Assets/Textures/Tex_Sign_PowerNotice.png", 0f, 0.2f);
             mats["UVPaperBlank"] = MakeTexMat(lit, "M_UVPaperBlank", "Assets/Textures/Tex_UVPaper_Blank.png", 0f, 0.1f);
-
-            var uvInkMat = MakeTexMat(lit, "M_UVPaperInk", "Assets/Textures/Tex_UVPaper_UVInk.png", 0f, 0f);
-            uvInkMat.SetFloat("_Surface", 1f);
-            uvInkMat.SetFloat("_Blend", 0f);
-            uvInkMat.SetFloat("_SrcBlend", 5f);
-            uvInkMat.SetFloat("_DstBlend", 10f);
-            uvInkMat.SetFloat("_ZWrite", 0f);
-            uvInkMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            uvInkMat.renderQueue = 3000;
-            uvInkMat.SetColor("_BaseColor", new Color(0.72f, 0.48f, 1.0f, 0f));
-            var uvTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/Tex_UVPaper_UVInk.png");
-            if (uvTex != null) uvInkMat.SetTexture("_EmissionMap", uvTex);
-            uvInkMat.EnableKeyword("_EMISSION");
-            uvInkMat.SetColor("_EmissionColor", Color.black);
-            EditorUtility.SetDirty(uvInkMat);
-            mats["UVPaperInk"] = uvInkMat;
+            mats["UVPaperInk"] = MakeUvInkMat(lit, "M_UVPaperInk", "Assets/Textures/Tex_UVPaper_UVInk.png");
+            mats["Z3ClipboardUVInk"] = MakeUvInkMat(lit, "M_Z3Clipboard_UVInk", "Assets/Textures/Tex_Z3Clipboard_UVInk.png");
 
             mats["SignClipboard"] = MakeTexMat(lit, "M_SignClipboard", "Assets/Textures/Tex_Sign_ClipboardNote.png", 0f, 0.2f);
             mats["SignPlaque"] = MakeTexMat(lit, "M_SignPlaque", "Assets/Textures/Tex_Sign_HatchPlaque.png", 0.5f, 0.3f);
@@ -713,6 +826,9 @@ namespace BunkerEscape.Editor
             mats["Stencil1"] = MakeTexMat(lit, "M_Stencil1", "Assets/Textures/Tex_Sign_Stencil_1.png", 0f, 0.2f);
             mats["Stencil4"] = MakeTexMat(lit, "M_Stencil4", "Assets/Textures/Tex_Sign_Stencil_4.png", 0f, 0.2f);
             mats["Stencil7"] = MakeTexMat(lit, "M_Stencil7", "Assets/Textures/Tex_Sign_Stencil_7.png", 0f, 0.2f);
+            mats["Stencil1UVInk"] = MakeUvInkMat(lit, "M_Stencil1_UVInk", "Assets/Textures/Tex_Stencil_1_UVInk.png");
+            mats["Stencil4UVInk"] = MakeUvInkMat(lit, "M_Stencil4_UVInk", "Assets/Textures/Tex_Stencil_4_UVInk.png");
+            mats["Stencil7UVInk"] = MakeUvInkMat(lit, "M_Stencil7_UVInk", "Assets/Textures/Tex_Stencil_7_UVInk.png");
             mats["CharFather"] = MakeTexMat(lit, "M_CharFather", "Assets/Textures/Tex_Char_Father.png", 0f, 0.22f);
             mats["CharMother"] = MakeTexMat(lit, "M_CharMother", "Assets/Textures/Tex_Char_Mother.png", 0f, 0.22f);
             mats["CharDaughter"] = MakeTexMat(lit, "M_CharDaughter", "Assets/Textures/Tex_Char_Daughter.png", 0f, 0.22f);
@@ -801,6 +917,25 @@ namespace BunkerEscape.Editor
             mat.SetFloat("_AlphaClip", 1f);
             mat.SetFloat("_Cutoff", 0.45f);
             mat.EnableKeyword("_ALPHATEST_ON");
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static Material MakeUvInkMat(Shader shader, string matName, string texPath)
+        {
+            var mat = MakeTexMat(shader, matName, texPath, 0f, 0f);
+            mat.SetFloat("_Surface", 1f);
+            mat.SetFloat("_Blend", 0f);
+            mat.SetFloat("_SrcBlend", 5f);
+            mat.SetFloat("_DstBlend", 10f);
+            mat.SetFloat("_ZWrite", 0f);
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.renderQueue = 3000;
+            mat.SetColor("_BaseColor", new Color(0.72f, 0.48f, 1.0f, 0f));
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (tex != null) mat.SetTexture("_EmissionMap", tex);
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", Color.black);
             EditorUtility.SetDirty(mat);
             return mat;
         }
