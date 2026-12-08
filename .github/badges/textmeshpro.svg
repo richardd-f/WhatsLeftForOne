@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="122" height="26" viewBox="0 0 122 26" role="img" aria-label="TextMeshPro">
+  <rect x="0.75" y="0.75" width="120.5" height="24.5" rx="12.25" fill="#1E1B4B" stroke="#818CF8" stroke-width="1.5"/>
+  <circle cx="14" cy="13.0" r="4" fill="#A5B4FC"/>
+  <text x="68.0" y="17" fill="#EEF2FF" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif" font-size="12" font-weight="600" text-anchor="middle">TextMeshPro</text>
+</svg>

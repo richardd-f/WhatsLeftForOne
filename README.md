@@ -2,13 +2,13 @@
 
 A first-person 3D narrative escape-room puzzle game set in a failing underground bunker, connecting survival gameplay to **SDG 13: Climate Action**.
 
-![Unity 6](https://img.shields.io/badge/Unity_6-000000?style=flat&logo=unity&logoColor=white)
-![C#](https://img.shields.io/badge/C%23-239120?style=flat&logo=csharp&logoColor=white)
-![URP](https://img.shields.io/badge/URP-1E293B?style=flat&logo=unity&logoColor=38BDF8)
-![Blender](https://img.shields.io/badge/Blender-E87D0D?style=flat&logo=blender&logoColor=white)
-![Input System](https://img.shields.io/badge/Unity_Input_System-334155?style=flat)
-![TextMeshPro](https://img.shields.io/badge/TextMeshPro-334155?style=flat)
-![SDG 13](https://img.shields.io/badge/SDG_13-Climate_Action-3F7E44?style=flat)
+![Unity 6](.github/badges/unity-6.svg)
+![C#](.github/badges/csharp.svg)
+![URP](.github/badges/urp.svg)
+![Blender](.github/badges/blender.svg)
+![Unity Input System](.github/badges/input-system.svg)
+![TextMeshPro](.github/badges/textmeshpro.svg)
+![SDG 13 Climate Action](.github/badges/sdg-13.svg)
 
 ---
 
