@@ -51,8 +51,7 @@ namespace BunkerEscape.Gameplay
                 GameFlowManager.Instance.Audio.PlaySfx("slam", 0.6f);
             }
 
-            interactor.Hallucination?.SetLevel(3);
-            interactor.Hud?.ShowSubtitle("Padlock snapped open! Water is rising fast in the pump chamber below!", 4.2f);
+            interactor.Hallucination?.SetLevel(3, interactor.Hud);
         }
 
         private void Update()

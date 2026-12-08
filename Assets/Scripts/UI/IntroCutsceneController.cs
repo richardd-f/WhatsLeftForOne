@@ -55,13 +55,13 @@ namespace BunkerEscape.UI
             videoPlayer.targetTexture = _renderTex;
             videoPlayer.audioOutputMode = VideoAudioOutputMode.Direct;
             videoPlayer.source = VideoSource.Url;
-            videoPlayer.url = Path.Combine(Application.streamingAssetsPath, "IntroCutscene.mp4");
+            string mp4Path = Path.Combine(Application.streamingAssetsPath, "IntroCutsceneNoise.mp4");
+            videoPlayer.url = mp4Path;
             videoPlayer.loopPointReached += OnVideoEnded;
 
             if (skipRadialFill != null) skipRadialFill.fillAmount = 0f;
             if (skipPromptGroup != null) skipPromptGroup.alpha = 1f;
 
-            string mp4Path = Path.Combine(Application.streamingAssetsPath, "IntroCutscene.mp4");
             if (!File.Exists(mp4Path))
             {
                 yield return new WaitForSeconds(0.5f);

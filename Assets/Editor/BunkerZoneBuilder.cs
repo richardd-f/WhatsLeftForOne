@@ -495,27 +495,11 @@ namespace BunkerEscape.Editor
             CreatePointLight(z3, "Light_Zone3", new Vector3(0f, 6.6f, 8.2f), RetroPalette.FluorescentSick, 7.5f, 10.0f);
             BuildVentilationFan("Z3_VentFan", z3, new Vector3(1.65f, 6.20f, 12.76f), Vector3.zero, true, mats);
 
-            // West Wall Colored Pipes + Color Stripes + Close-Range UV-Hidden Stencil Numbers (7, 4, 1) facing East (+X)
+            // West wall service pipes.
             BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ColoredPipes", z3, new Vector3(-2.74f, 5.45f, 8.0f), new Vector3(0f, 90f, 0f), mats["PipeBlue"], false, "Z3_ColoredPipes");
-            var stencilSpecs = new (string sub, float z, Material baseMat, Material inkMat, string goName)[]
-            {
-                ("Puzzle3_StencilPlate_7", 6.9f, mats["Stencil7"], mats["Stencil7UVInk"], "Z3_Stencil_7"),
-                ("Puzzle3_StencilPlate_4", 8.0f, mats["Stencil4"], mats["Stencil4UVInk"], "Z3_Stencil_4"),
-                ("Puzzle3_StencilPlate_1", 9.1f, mats["Stencil1"], mats["Stencil1UVInk"], "Z3_Stencil_1")
-            };
-            foreach (var sp in stencilSpecs)
-            {
-                var plate = BunkerAssetFactory.SpawnSubMesh(FbxP3, sp.sub, z3, new Vector3(-2.79f, 4.75f, sp.z), new Vector3(0f, 90f, 0f), sp.baseMat, false, sp.goName);
-                SetupZone3StencilUv(plate, sp.sub, sp.inkMat, heldItem, camGo.transform);
-            }
-
-            // Maintenance Desk + Blank UV-Ink Cipher Clipboard Note
             var desk = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_MaintenanceDesk", z3, new Vector3(1.85f, 3.5f, 10.45f), new Vector3(0f, 180f, 0f), mats["SteelOlive"], true, "Z3_Desk");
             BunkerAssetFactory.PlaceBottomAt(desk, 3.5f);
-            var clipObj = BunkerAssetFactory.SpawnSubMesh(FbxP3, "Puzzle3_ClipboardNote", z3, new Vector3(1.85f, 4.30f, 10.35f), new Vector3(0f, 15f, 0f), mats["UVPaperBlank"], true, "Z3_Clipboard");
-            BunkerAssetFactory.PlaceBottomAt(clipObj, 4.30f);
-            EnsureNoteColliderThickness(clipObj);
-            SetupZone3ClipboardUv(clipObj, mats["UVPaperBlank"], mats["SteelDark"], mats["Z3ClipboardUVInk"], heldItem, camGo.transform);
+            MezzanineRecorderBuilder.PlaceOn(desk);
 
             // Security Gate C + 3-Wheel Combination Lock on East Partition (X = 3.05, Doorway Z = 7.30 .. 8.70)
             var gateObj = BunkerAssetFactory.SpawnSubMesh(FbxGate, "SecurityGate_Mesh", z3, new Vector3(3.05f, 3.5f, 7.28f), new Vector3(0f, 90f, 0f), mats["WireMesh"], false, "SecurityGate_C");

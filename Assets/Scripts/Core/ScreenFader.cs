@@ -7,6 +7,7 @@ namespace BunkerEscape.Core
     {
         private UnityEngine.UI.Image _overlayImage;
         private Canvas _canvas;
+        private TMPro.TextMeshProUGUI _message;
         private Coroutine _activeRoutine;
 
         public float CurrentAlpha => _overlayImage != null ? _overlayImage.color.a : 0f;
@@ -54,6 +55,21 @@ namespace BunkerEscape.Core
             }
             _overlayImage.color = new Color(baseColor.r, baseColor.g, baseColor.b, Mathf.Clamp01(alpha));
             _overlayImage.raycastTarget = alpha > 0.05f;
+        }
+
+        public void SetMessage(string message)
+        {
+            if (_message == null)
+            {
+                var label = new GameObject("Fade message", typeof(RectTransform));
+                label.transform.SetParent(_canvas.transform, false);
+                _message = label.AddComponent<TMPro.TextMeshProUGUI>();
+                _message.rectTransform.sizeDelta = new Vector2(900f, 160f);
+                _message.alignment = TMPro.TextAlignmentOptions.Center;
+                _message.fontSize = 48f;
+                _message.raycastTarget = false;
+            }
+            _message.text = message;
         }
 
         public IEnumerator FadeTo(Color baseColor, float targetAlpha, float duration)

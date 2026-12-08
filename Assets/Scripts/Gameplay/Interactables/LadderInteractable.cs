@@ -17,6 +17,17 @@ namespace BunkerEscape.Gameplay
 
         private bool _isTopApproach;
         private bool _taken;
+        private bool _shaftClosed;
+
+        public void CloseFloodedShaft(Transform floodRoot)
+        {
+            _shaftClosed = true;
+            // Keep the upper landing solid even after the player takes the ladder.
+            var cover = new GameObject("Flooded shaft landing");
+            cover.transform.SetParent(floodRoot, true);
+            cover.transform.position = new Vector3(mountTopPos.x, mountTopPos.y - 0.32f, mountTopPos.z + 0.22f);
+            cover.AddComponent<BoxCollider>().size = new Vector3(1.5f, 0.2f, 1.65f);
+        }
 
         public void ConfigureTwoWay(
             Vector3 bottomMount,
@@ -48,6 +59,7 @@ namespace BunkerEscape.Gameplay
             !interactor.Inventory.HasItem(InventoryItemId.SingleLadder);
 
         public string PromptText => _isTopApproach
+            && _shaftClosed ? "Pump chamber flooded  [F] Take Ladder" : _isTopApproach
             ? (isTakeable && !_taken
                 ? "[E] Climb Down Ladder  •  [F] Take Ladder"
                 : "[E] Climb Down Ladder to Pump Chamber")
@@ -76,6 +88,7 @@ namespace BunkerEscape.Gameplay
         {
             if (interactor.Controller == null || interactor.Controller.IsAutoMoving) return;
             bool climbingUp = !_isTopApproach;
+            if (!climbingUp && _shaftClosed) return;
 
             if (climbingUp)
             {

@@ -60,10 +60,35 @@ namespace BunkerEscape.Gameplay
             interactor.Hud?.ShowSubtitle("The ceiling hatch spindle is bare. Its handwheel has sheared off.", 4.0f);
         }
 
+        public void PlayFloodKnocks()
+        {
+            StartCoroutine(KnockRoutine());
+        }
+
+        private IEnumerator KnockRoutine()
+        {
+            var clip = GameFlowManager.Instance?.Audio.GetClip("slam");
+            if (clip == null) yield break;
+            var source = gameObject.AddComponent<AudioSource>();
+            source.clip = clip;
+            source.playOnAwake = false;
+            source.spatialBlend = 1f;
+            source.minDistance = 5f;
+            source.pitch = 1.35f;
+            source.volume = 0.7f * SettingsData.MasterVolume * SettingsData.SfxVolume;
+            for (int knock = 0; knock < 3; knock++)
+            {
+                source.Play();
+                yield return new WaitForSeconds(0.17f);
+                source.Stop();
+                yield return new WaitForSeconds(0.21f);
+            }
+            Destroy(source);
+        }
+
         private IEnumerator EscapeSequenceRoutine(PlayerInteractor interactor)
         {
             if (repairedWheelVisual != null) repairedWheelVisual.SetActive(true);
-            interactor.Hallucination?.TriggerBootFlood();
 
             if (GameFlowManager.Instance != null)
             {
@@ -71,17 +96,9 @@ namespace BunkerEscape.Gameplay
                 GameFlowManager.Instance.Audio.PlaySfx("slam", 0.55f);
             }
 
-            interactor.Hud?.ShowSubtitle("Mounted the repaired hatch wheel... water is surging around my boots!", 2.5f);
+            interactor.Hud?.ShowSubtitle("Come on, turn! Please, just turn!", 2.5f);
             yield return new WaitForSeconds(0.9f);
 
-            // Three clear knocks from the outside of the overhead hatch
-            for (int k = 0; k < 3; k++)
-            {
-                if (GameFlowManager.Instance != null) GameFlowManager.Instance.Audio.PlaySfx("slam", 0.5f);
-                yield return new WaitForSeconds(0.28f);
-            }
-
-            interactor.Hud?.ShowSubtitle("\"Mommy? Are you coming?\"", 2.2f);
             _cranking = true;
             yield return new WaitForSeconds(0.55f);
             _openingLid = true;

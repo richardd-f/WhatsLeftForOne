@@ -1,4 +1,6 @@
+using System.Collections;
 using BunkerEscape.Core;
+using BunkerEscape.UI;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -17,7 +19,11 @@ namespace BunkerEscape.Gameplay
         private ChromaticAberration _chromatic;
         private ColorAdjustments _colorAdj;
         private int _level;
-        private float _targetWaterY = -1.6f;
+        [SerializeField, Min(0.001f)] private float floodRiseSpeed = 0.0100339f;
+        [SerializeField, Min(0.1f)] private float firstFloorFillSeconds = 2.5f;
+        [SerializeField] private float upperFloorHeight = 3.5f;
+        private bool _upperFloorFlooding;
+        public bool FloodStarted { get; private set; }
         private float _baseFov = 46f;
         private bool _silhouetteDismissed;
 
@@ -49,7 +55,7 @@ namespace BunkerEscape.Gameplay
             globalVolume.profile.TryGet(out _colorAdj);
         }
 
-        public void SetLevel(int newLevel)
+        public void SetLevel(int newLevel, GameplayHUDController hud = null)
         {
             _level = Mathf.Clamp(newLevel, 0, 3);
             if (_vignette != null)
@@ -70,24 +76,55 @@ namespace BunkerEscape.Gameplay
                 daughterSilhouette.SetActive(true);
             }
 
-            if (_level >= 3)
+            if (_level >= 3 && !FloodStarted)
             {
-                _targetWaterY = 3.55f; // Rises up into Zone 3/4 ankle height
+                FloodStarted = true;
+                // Bring the hidden water mesh to the pump-room floor as the flood begins.
+                if (waterFloodSurface != null)
+                {
+                    var surface = waterFloodSurface.position;
+                    surface.y = Mathf.Max(0f, surface.y);
+                    waterFloodSurface.position = surface;
+                }
+                var ladder = FindAnyObjectByType<LadderInteractable>(FindObjectsInactive.Include);
+                if (ladder != null) ladder.CloseFloodedShaft(transform);
+                if (waterFloodSurface != null) StartCoroutine(FloodFirstFloor(hud));
             }
         }
 
-        public void TriggerBootFlood()
+        private IEnumerator FloodFirstFloor(GameplayHUDController hud)
         {
-            _targetWaterY = 3.72f;
+            var flow = GameFlowManager.Instance;
+            flow?.Audio.PlaySfx("water_groan", 0.9f);
+            float startHeight = waterFloodSurface.position.y;
+            float elapsed = 0f;
+            while (elapsed < firstFloorFillSeconds)
+            {
+                elapsed += Time.deltaTime;
+                var surface = waterFloodSurface.position;
+                surface.y = Mathf.Lerp(startHeight, upperFloorHeight, elapsed / firstFloorFillSeconds);
+                waterFloodSurface.position = surface;
+                yield return null;
+            }
+
+            _upperFloorFlooding = true;
+            hud?.ShowSubtitle("NOOO MY FAMILY!... My Sweet Daughter, My Beloved Husband.... I left them both down there...", 5f);
+            yield return new WaitForSeconds(4.5f);
+            var hatch = FindAnyObjectByType<EscapeHatchInteractable>();
+            if (hatch != null) hatch.PlayFloodKnocks();
+            hud?.ShowSubtitle("[Three knocks from the hatch overhead]", 2f);
+            yield return new WaitForSeconds(2f);
+            hud?.ShowSubtitle("The hatch. Someone's up there. I need the ladder... and a wheel that turns.", 5f);
         }
 
         private void Update()
         {
-            if (waterFloodSurface != null)
+            if (FloodStarted && waterFloodSurface != null)
             {
-                Vector3 pos = waterFloodSurface.position;
-                pos.y = Mathf.MoveTowards(pos.y, _targetWaterY, Time.deltaTime * (_level >= 3 ? 0.45f : 0.1f));
-                waterFloodSurface.position = pos;
+                if (_upperFloorFlooding)
+                    waterFloodSurface.position += Vector3.up * (floodRiseSpeed * Time.deltaTime);
+                if (playerCamera != null && waterFloodSurface.position.y >= playerCamera.transform.position.y)
+                    GameFlowManager.Instance?.Drown();
             }
 
             if (daughterSilhouette != null && daughterSilhouette.activeSelf && playerCamera != null)

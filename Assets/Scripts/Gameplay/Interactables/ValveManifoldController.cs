@@ -46,6 +46,7 @@ namespace BunkerEscape.Gameplay
             }
 
             _solved = true;
+            DisableSteamJetCopies();
             if (steamBarrierVisual != null) steamBarrierVisual.SetActive(false);
             if (steamBarrierBlocker != null) steamBarrierBlocker.enabled = false;
             if (doorBBlocker != null) doorBBlocker.enabled = false;
@@ -59,6 +60,26 @@ namespace BunkerEscape.Gameplay
 
             interactor.Hallucination?.SetLevel(2);
             interactor.Hud?.ShowSubtitle("Steam line vented — Maintenance Door B unlocked.", 3.6f);
+        }
+
+        private void DisableSteamJetCopies()
+        {
+            if (steamBarrierVisual == null || !steamBarrierVisual.TryGetComponent<Renderer>(out var original)) return;
+            var material = original.sharedMaterial;
+            if (material == null) return;
+
+            // Duplicated jets retain the inspect interaction and the steam shader, even if renamed.
+            foreach (var root in gameObject.scene.GetRootGameObjects())
+            {
+                foreach (var interaction in root.GetComponentsInChildren<DialogueInteractable>(true))
+                {
+                    if (interaction.TryGetComponent<Renderer>(out var renderer) &&
+                        renderer.sharedMaterial != null && renderer.sharedMaterial.shader == material.shader)
+                    {
+                        interaction.gameObject.SetActive(false);
+                    }
+                }
+            }
         }
 
         private void Update()

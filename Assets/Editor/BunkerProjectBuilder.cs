@@ -97,8 +97,8 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.PlaceBottomAt(mdLeaf, 0.03f);
             var mdWheel = BunkerAssetFactory.SpawnSubMesh("Assets/Models/COL_BlastDoor_Entry.fbx", "BlastDoor_Wheel", envRoot, new Vector3(0f, 0f, -0.34f), Vector3.zero, mats["KitWheel"]);
             BunkerAssetFactory.AlignCenterXYTo(mdWheel, mdLeaf);
-            BunkerAssetFactory.SpawnSubMesh("Assets/Models/COL_Props_Lighting.fbx", "BulkheadLight_Base", envRoot, new Vector3(0f, 2.85f, -0.35f), Vector3.zero, mats["KitLightBase"]);
-            BunkerAssetFactory.SpawnSubMesh("Assets/Models/COL_Props_Lighting.fbx", "BulkheadLight_Glass", envRoot, new Vector3(0f, 2.85f, -0.38f), Vector3.zero, mats["KitLightGlass"]);
+            BunkerAssetFactory.SpawnSubMesh("Assets/Models/COL_Props_Lighting.fbx", "BulkheadLight_Base", envRoot, new Vector3(0f, 2.85f, -0.30f), new Vector3(0f, 270f, 90f), mats["KitLightBase"]);
+            BunkerAssetFactory.SpawnSubMesh("Assets/Models/COL_Props_Lighting.fbx", "BulkheadLight_Glass", envRoot, new Vector3(0f, 2.85f, -0.30f), new Vector3(0f, 270f, 90f), mats["KitLightGlass"]);
 
             var lightGo = new GameObject("ExteriorBulkheadLight");
             lightGo.transform.SetParent(envRoot, false);
@@ -516,9 +516,7 @@ namespace BunkerEscape.Editor
             BunkerAssetFactory.CreateTmp(credPanel, "Epilogue", "Out into the sunlight. They were waiting on the ridge.", 22f, RetroPalette.AccentOchre, TMPro.TextAlignmentOptions.Center,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(720f, 40f));
             var statsTxt = BunkerAssetFactory.CreateTmp(credPanel, "StatsText", "ESCAPE TIME: 00:00   |   PUZZLES SOLVED: 4 / 4", 22f, RetroPalette.TextPrimary, TMPro.TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 35f), new Vector2(720f, 48f), TMPro.FontStyles.Bold);
-            BunkerAssetFactory.CreateTmp(credPanel, "Credits", "Created for Computer Graphics ALP\nRetro Psychological Escape Narrative  •  Unity URP", 19f, RetroPalette.TextSecondary, TMPro.TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -38f), new Vector2(720f, 80f));
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 0f), new Vector2(720f, 48f), TMPro.FontStyles.Bold);
 
             var menuBtn = BunkerAssetFactory.CreateRetroButton(credPanel, "MainMenuBtn", "RETURN TO MAIN MENU", sprites["UI_Panel"], new Vector2(-235f, -170f), new Vector2(240f, 54f), 17f);
             var replayBtn = BunkerAssetFactory.CreateRetroButton(credPanel, "PlayAgainBtn", "PLAY AGAIN", sprites["UI_Panel"], new Vector2(10f, -170f), new Vector2(210f, 54f), 19f, new Color(0.24f, 0.30f, 0.21f, 1f));

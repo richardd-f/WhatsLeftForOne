@@ -14,7 +14,7 @@ namespace BunkerEscape.UI
         [SerializeField] private Transform[] drumMeshes;
 
         private readonly int[] _digits = { 0, 0, 0 };
-        private int[] _solution = { 4, 1, 7 };
+        private int[] _solution = { 6, 8, 3 };
         private int _selectedDrum;
         private DialLockInteractable _owner;
         private PlayerInteractor _interactor;
@@ -66,7 +66,7 @@ namespace BunkerEscape.UI
             if (_isBusy) return;
             _owner = owner;
             _interactor = interactor;
-            _solution = solutionDigits ?? new[] { 4, 1, 7 };
+            _solution = solutionDigits ?? new[] { 6, 8, 3 };
             _isBusy = true;
 
             GameFlowManager.Instance?.SetState(GameState.DialLockOverlay);

@@ -12,6 +12,7 @@ namespace BunkerEscape.Core
         Paused,
         EndingTransition,
         Ending,
-        Credits
+        Credits,
+        Drowned
     }
 }
